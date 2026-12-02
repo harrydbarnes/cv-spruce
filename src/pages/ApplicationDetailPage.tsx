@@ -104,7 +104,8 @@ export default function ApplicationDetailPage() {
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
   // Custom ATS Form Question Drafter state
-  const [formQuestion, setFormQuestion] = useState("");
+  const [formQuestions, setFormQuestions] = useState([{ id: crypto.randomUUID(), question: "", details: "" }]);
+  const [formInstructions, setFormInstructions] = useState("");
   const [formTone, setFormTone] = useState<"concise" | "detailed">("concise");
   const [draftingAnswer, setDraftingAnswer] = useState(false);
   const [draftedAnswers, setDraftedAnswers] = useState<
@@ -321,7 +322,7 @@ export default function ApplicationDetailPage() {
 
   const handleDraftFormAnswer = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!formQuestion.trim()) return;
+    if (formQuestions.some((item) => !item.question.trim())) return;
     if (!activeKey.trim()) {
       toast({
         title: "API Key Required",
@@ -333,29 +334,28 @@ export default function ApplicationDetailPage() {
 
     setDraftingAnswer(true);
     try {
-      const q = formQuestion.trim();
-      const res = await draftApplicationAnswerWithBruce({
-        provider: model,
-        modelId: activeModelId,
-        thinkingLevel,
-        apiKey: activeKey,
-        question: q,
-        company: app.company,
-        roleTitle: app.roleTitle,
-        masterProfileText: masterCvText || app.tailoredCv,
-        careerStory: profile.careerStory,
-        jobSpecText: app.jobSpecText,
-        tone: formTone,
-      });
-      setDraftedAnswers((prev) => [
-        { id: `ans-${Date.now()}`, question: q, answer: res.answer, keyPointsUsed: res.keyPointsUsed ?? [] },
-        ...prev,
-      ]);
-      setFormQuestion("");
+      setDraftedAnswers([]);
+      for (const item of formQuestions) {
+        const q = item.question.trim();
+        const res = await draftApplicationAnswerWithBruce({
+          provider: model,
+          modelId: activeModelId,
+          thinkingLevel,
+          apiKey: activeKey,
+          question: [q, item.details.trim() && `Additional question details: ${item.details.trim()}`, formInstructions.trim() && `Applicant instructions: ${formInstructions.trim()}`].filter(Boolean).join("\n\n"),
+          company: app.company,
+          roleTitle: app.roleTitle,
+          masterProfileText: masterCvText || app.tailoredCv,
+          careerStory: profile.careerStory,
+          jobSpecText: app.jobSpecText,
+          tone: formTone,
+        });
+        setDraftedAnswers((prev) => [...prev, { id: item.id, question: q, answer: res.answer, keyPointsUsed: res.keyPointsUsed ?? [] }]);
+      }
     } catch (err) {
       toast({
         title: "Draft failed",
-        description: err instanceof Error ? err.message : "Could not draft answer.",
+        description: `${err instanceof Error ? err.message : "Could not draft answer."} Any completed answers are shown below.`,
         variant: "destructive",
       });
     } finally {
@@ -971,19 +971,28 @@ export default function ApplicationDetailPage() {
                       Application Form Question Drafter
                     </CardTitle>
                     <CardDescription className="text-xs">
-                      Paste any custom screening question from Greenhouse, Lever, Ashby, or Workday (e.g. &ldquo;Why do you want to work at {app.company}?&rdquo;). Bruce drafts a fact-grounded answer from your Master Profile.
+                      Paste the questions from the application form, including any guidance or word limits. Bruce uses your career profile and job details to draft answers. Review each answer before submitting it. Answers are available on this page until you leave it.
                     </CardDescription>
                   </CardHeader>
                   <CardContent className="space-y-4">
                     <form onSubmit={handleDraftFormAnswer} className="space-y-3">
-                      <Textarea
-                        rows={3}
-                        placeholder={`e.g. "Why are you excited about ${app.company}?" or "Tell us about a difficult engineering trade-off you made."`}
-                        value={formQuestion}
-                        onChange={(e) => setFormQuestion(e.target.value)}
-                        className="bg-background text-sm"
-                        disabled={draftingAnswer}
-                      />
+                      {formQuestions.map((item, index) => (
+                        <div key={item.id} className="space-y-2 rounded-lg border border-border p-3">
+                          <div className="flex items-center justify-between gap-2">
+                            <Label htmlFor={`form-question-${item.id}`}>Question {index + 1}</Label>
+                            {formQuestions.length > 1 && <Button type="button" variant="ghost" size="sm" disabled={draftingAnswer} onClick={() => setFormQuestions(current => current.filter(q => q.id !== item.id))}>Remove</Button>}
+                          </div>
+                          <Textarea id={`form-question-${item.id}`} rows={2} placeholder="Paste the application question" value={item.question} disabled={draftingAnswer} className="bg-background text-sm" onChange={e => setFormQuestions(current => current.map(q => q.id === item.id ? { ...q, question: e.target.value } : q))} />
+                          <Label htmlFor={`form-details-${item.id}`} className="text-xs">Question details or word limit (optional)</Label>
+                          <Textarea id={`form-details-${item.id}`} rows={2} placeholder="Paste any supporting text or instructions from the employer" value={item.details} disabled={draftingAnswer} className="bg-background text-sm" onChange={e => setFormQuestions(current => current.map(q => q.id === item.id ? { ...q, details: e.target.value } : q))} />
+                        </div>
+                      ))}
+                      <Button type="button" variant="outline" size="sm" disabled={draftingAnswer || formQuestions.length >= 10} onClick={() => setFormQuestions(current => [...current, { id: crypto.randomUUID(), question: "", details: "" }])}>Add another question</Button>
+                      <div className="space-y-2">
+                        <Label htmlFor="form-instructions">Your instructions (optional)</Label>
+                        <Textarea id="form-instructions" rows={2} placeholder="For example, emphasise my leadership experience or use a friendly tone" value={formInstructions} disabled={draftingAnswer} onChange={e => setFormInstructions(e.target.value)} className="bg-background text-sm" />
+                      </div>
+                      <p className="text-xs text-muted-foreground">Each question uses one AI request. Your profile, job details and instructions are sent to the selected AI provider.</p>
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <Select
                           value={formTone}
@@ -999,7 +1008,7 @@ export default function ApplicationDetailPage() {
                         </Select>
                         <Button
                           type="submit"
-                          disabled={draftingAnswer || !formQuestion.trim()}
+                          disabled={draftingAnswer || formQuestions.some((item) => !item.question.trim())}
                           className="gap-1.5"
                         >
                           {draftingAnswer ? (
@@ -1007,7 +1016,7 @@ export default function ApplicationDetailPage() {
                           ) : (
                             <Sparkles className="h-4 w-4" />
                           )}
-                          {draftingAnswer ? "Drafting..." : "Draft Answer"}
+                          {draftingAnswer ? "Drafting..." : "Generate Answers"}
                         </Button>
                       </div>
                     </form>
