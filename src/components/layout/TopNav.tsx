@@ -49,6 +49,12 @@ export function TopNav() {
   const [authOpen, setAuthOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
   const [keysOpen, setKeysOpen] = useState(false);
+  const [syncError, setSyncError] = useState("");
+  useEffect(() => {
+    const onError = (event: Event) => setSyncError((event as CustomEvent<string>).detail);
+    window.addEventListener("cv-spruce-sync-error", onError);
+    return () => window.removeEventListener("cv-spruce-sync-error", onError);
+  }, []);
   const [isDark, setIsDark] = useState(() => {
     if (typeof window === "undefined") return false;
     return (
@@ -215,6 +221,7 @@ export function TopNav() {
         </div>
       </nav>
 
+      {syncError && <div role="alert" className="flex flex-wrap items-center justify-between gap-2 border-b border-destructive/30 bg-background px-4 py-2 text-sm text-destructive"><span>{syncError}</span><button type="button" className="underline" onClick={() => setSyncError("")}>Dismiss</button></div>}
       <Suspense fallback={null}>
         {authOpen && <AuthDialog open={authOpen} onOpenChange={setAuthOpen} />}
         {helpOpen && <HelpDialog open={helpOpen} onOpenChange={setHelpOpen} />}

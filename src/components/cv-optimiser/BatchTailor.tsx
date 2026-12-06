@@ -6,6 +6,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import ResultsDisplay from "./ResultsDisplay";
 import { extractTextFromFile, extractTextFromUrl } from "@/lib/extract-text";
+import { useLocalDraft } from "@/hooks/use-local-draft";
 import { callStructuredAi } from "@/lib/ai-client";
 import { dateFlags, type BatchJob, type BatchGroup } from "@/lib/batch-tailor";
 import type { AiResponse, ModelType, ThinkingLevel } from "@/lib/types";
@@ -28,13 +29,13 @@ interface DateSuggestion { postedDate?: unknown; postedEvidence?: unknown; closi
 const validDate = (v: unknown): string => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(`${v}T00:00:00Z`)) ? v : "";
 
 export default function BatchTailor({ apiKey, provider, modelId, thinkingLevel, cvText, generate, save }: Props) {
-  const [jobs, setJobs] = useState<BatchJob[]>([emptyJob(), emptyJob()]);
-  const [groups, setGroups] = useState<BatchGroup[]>([]);
+  const [jobs, setJobs, jobsSaveError] = useLocalDraft<BatchJob[]>("cv-spruce-batch-jobs-v1", [emptyJob(), emptyJob()]);
+  const [groups, setGroups, groupsSaveError] = useLocalDraft<BatchGroup[]>("cv-spruce-batch-groups-v1", []);
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
-  const [results, setResults] = useState<Record<string, AiResponse>>({});
-  const [saved, setSaved] = useState<string[]>([]);
-  const [selected, setSelected] = useState("");
+  const [results, setResults, resultsSaveError] = useLocalDraft<Record<string, AiResponse>>("cv-spruce-batch-results-v1", {});
+  const [saved, setSaved] = useLocalDraft<string[]>("cv-spruce-batch-saved-v1", []);
+  const [selected, setSelected] = useState(() => Object.keys(results)[0] || "");
   const [importNotes, setImportNotes] = useState<Record<string, string>>({});
 
   const edit = (id: string, patch: Partial<BatchJob>, invalidate = true) => {
@@ -110,20 +111,23 @@ export default function BatchTailor({ apiKey, provider, modelId, thinkingLevel, 
     finally { setBusy(""); }
   };
   const generateAll = async () => {
-    setBusy("generate"); setError(""); setResults({}); setSaved([]); setSelected("");
-    const completed: Record<string, AiResponse> = {};
+    setBusy("generate"); setError("");
+    const completed: Record<string, AiResponse> = { ...results };
     try {
       for (const group of groups.filter(g => jobs.some(j => j.group === g.id))) {
         const members = jobs.filter(job => job.group === group.id);
-        const shared = await generate(`Create one CV suitable for all of these related jobs. Do not assume any experience absent from the candidate CV.\n\n${members.map((job, i) => `JOB ${i + 1}: ${job.title} at ${job.company}\n${job.text}`).join("\n\n")}`);
+        if (members.every(job => completed[job.id])) continue;
+        const prior = members.find(job => completed[job.id]);
+        const shared = prior ? completed[prior.id] : await generate(`Create one CV suitable for all of these related jobs. Do not assume any experience absent from the candidate CV.\n\n${members.map((job, i) => `JOB ${i + 1}: ${job.title} at ${job.company}\n${job.text}`).join("\n\n")}`);
         for (const job of members) {
+          if (completed[job.id]) continue;
           const individual = members.length === 1 ? shared : await generate(job.text);
           completed[job.id] = { ...individual, tailored_cv: shared.tailored_cv };
           setResults({ ...completed });
           setSelected(current => current || job.id);
         }
       }
-    } catch (e) { setError(`${e instanceof Error ? e.message : "Generation failed."} Completed results remain below. You can retry, but this will regenerate the whole batch.`); }
+    } catch (e) { setError(`${e instanceof Error ? e.message : "Generation failed."} Completed results remain below. Retry to continue with unfinished jobs.`); }
     finally { setBusy(""); }
   };
   const usedGroups = groups.filter(g => jobs.some(j => j.group === g.id));
@@ -131,6 +135,8 @@ export default function BatchTailor({ apiKey, provider, modelId, thinkingLevel, 
   const selectedJob = jobs.find(j => j.id === selected);
   return (
     <div className="space-y-5">
+      {(jobsSaveError || groupsSaveError || resultsSaveError) && <p role="alert" className="text-sm text-destructive">{jobsSaveError || groupsSaveError || resultsSaveError}</p>}
+      <p className="text-xs text-muted-foreground">Your batch and completed results are saved on this device only. Reopen Multiple jobs to continue. Re-select the same CV before continuing.</p>
       <div><h2 className="text-lg font-semibold">Tailor for multiple jobs</h2><p className="text-sm text-muted-foreground">Add up to five roles. Bruce will suggest which can share a CV, and you can change the groups before generating.</p></div>
       <p className="text-xs text-muted-foreground">Job links are fetched through a third-party proxy. Avoid private or sensitive links. If a link is blocked, paste the description instead. Fetched listings are sent to your selected AI provider to detect dates, using one AI request per import. Your CV and job descriptions are also sent for analysis.</p>
       {jobs.map((job, index) => (
@@ -145,12 +151,12 @@ export default function BatchTailor({ apiKey, provider, modelId, thinkingLevel, 
           <div className="flex flex-wrap gap-1">{dateFlags(job).map(flag => <span key={flag} className="rounded-full border border-primary/30 px-2 py-1 text-xs font-medium">{flag}</span>)}</div>
         </div>
       ))}
-      <div className="flex flex-wrap gap-2"><Button variant="outline" disabled={!!busy || jobs.length >= 5} onClick={() => { setJobs([...jobs, emptyJob()]); setGroups([]); setResults({}); }}><Plus className="mr-2 h-4 w-4" />Add another job</Button><Button disabled={!!busy} onClick={analyse}>{busy === "analyse" && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Analyse and suggest CVs</Button></div>
+      <div className="flex flex-wrap gap-2"><Button variant="outline" disabled={!!busy || jobs.length >= 5} onClick={() => { setJobs([...jobs, emptyJob()]); setGroups([]); setResults({}); }}><Plus className="mr-2 h-4 w-4" />Add another job</Button><Button variant="outline" disabled={!!busy} onClick={() => { if (window.confirm("Clear this batch and its saved results from this device?")) { setJobs([emptyJob(), emptyJob()]); setGroups([]); setResults({}); setSaved([]); setSelected(""); } }}>Start a new batch</Button><Button disabled={!!busy} onClick={analyse}>{busy === "analyse" && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Analyse and suggest CVs</Button></div>
       {error && <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{error}</p>}
       {groups.length > 0 && <div className="space-y-4 rounded-xl border p-4"><div><h3 className="font-semibold">Review your CV groups</h3><p className="text-sm text-muted-foreground">Check the suggested dates against the listings. Move jobs between groups or give one its own CV.</p></div>
         {usedGroups.map(g => <div key={g.id} className="rounded-lg bg-background/50 p-3"><strong>{g.label}</strong><p className="text-sm text-muted-foreground">{g.reason}</p></div>)}
         {jobs.map((job, i) => <div key={job.id} className="flex flex-wrap items-center justify-between gap-2"><span className="text-sm font-medium">{job.title || `Job ${i + 1}`}{job.company ? ` · ${job.company}` : ""}</span><select aria-label={`CV group for ${job.title || `job ${i + 1}`}`} disabled={!!busy} value={job.group} className="max-w-full rounded-md border bg-background px-3 py-2 text-sm" onChange={e => { const value = e.target.value; if (value === "new") { const id = crypto.randomUUID(); setGroups([...groups, { id, label: `${job.title || `Job ${i + 1}`} CV`, reason: "Individual CV chosen by you." }]); edit(job.id, { group: id }, false); } else edit(job.id, { group: value }, false); setResults({}); setSaved([]); }} >{groups.map(group => <option key={group.id} value={group.id}>{group.label}</option>)}<option value="new">Create an individual CV</option></select></div>)}
-        <p className="text-sm">{usedGroups.length} CV {usedGroups.length === 1 ? "version" : "versions"} for {jobs.length} jobs. Generating uses {requests} AI {requests === 1 ? "request" : "requests"}; shared groups also need individual requests for job-specific results. API charges may apply.</p><Button disabled={!!busy} onClick={generateAll}>{busy === "generate" && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Generate tailored results</Button></div>}
+        <p className="text-sm">{usedGroups.length} CV {usedGroups.length === 1 ? "version" : "versions"} for {jobs.length} jobs. Generating uses {requests} AI {requests === 1 ? "request" : "requests"}; shared groups also need individual requests for job-specific results. API charges may apply.</p><Button disabled={!!busy} onClick={generateAll}>{busy === "generate" && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}{Object.keys(results).length ? "Continue unfinished jobs" : "Generate tailored results"}</Button></div>}
       {Object.keys(results).length > 0 && <section className="space-y-4"><h3 className="text-lg font-semibold">Your results</h3><div className="flex flex-wrap gap-2">{jobs.filter(j => results[j.id]).map((job, i) => <Button key={job.id} variant={selected === job.id ? "default" : "outline"} size="sm" onClick={() => setSelected(job.id)}>{job.title || `Job ${i + 1}`}</Button>)}</div>{selectedJob && results[selectedJob.id] && <ResultsDisplay key={selectedJob.id} data={results[selectedJob.id]} originalCvText={cvText} savedToBoard={saved.includes(selectedJob.id)} onSaveToBoard={() => { const group = groups.find(g => g.id === selectedJob.group); void save(selectedJob, results[selectedJob.id], group?.label || "Batch CV").then(() => setSaved(current => [...current, selectedJob.id])).catch(e => setError(e instanceof Error ? e.message : "Could not save application.")); }} />}</section>}
     </div>
   );

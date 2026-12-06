@@ -1,4 +1,5 @@
 import { useState, useCallback, useEffect, useMemo, useRef } from "react";
+import { Link } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { AlertCircle, UserCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -112,6 +113,7 @@ const Index = () => {
   const [coverLetterStyle, setCoverLetterStyle] = useState<CoverLetterStyle>("Middle");
   const [apiWorkload, setApiWorkload] = useState<ApiWorkload>("Normal");
 
+  const [showGettingStarted, setShowGettingStarted] = useState(() => localStorage.getItem("cv-spruce-hide-start") !== "true");
   const [batchMode, setBatchMode] = useState(false);
   const [loading, setLoading] = useState(false);
   const [results, setResults] = useState<AiResponse | null>(null);
@@ -307,6 +309,11 @@ const Index = () => {
       <Header selectedModel={selectedModel} selectedModelId={selectedModelId} />
 
       <main className="container mx-auto max-w-3xl px-4 pb-20 lg:max-w-5xl">
+        {showGettingStarted && <section aria-label="Getting started" className="mb-6 rounded-2xl border bg-card p-5 space-y-3">
+          <div className="flex items-start justify-between gap-3"><div><h2 className="font-semibold">Start wherever you are</h2><p className="text-sm text-muted-foreground">Build your profile, explore roles or tailor an application. You can skip any step.</p></div><button className="text-xs underline" type="button" onClick={() => { localStorage.setItem("cv-spruce-hide-start", "true"); setShowGettingStarted(false); }}>Dismiss</button></div>
+          <div className="flex flex-wrap gap-2"><Button asChild size="sm" variant="outline"><Link to="/profile">1. Add your CV or profile</Link></Button><Button asChild size="sm" variant="outline"><Link to="/profile?nextMove=1">2. Explore job ideas</Link></Button><Button asChild size="sm" variant="outline"><Link to="/discover">3. Find jobs</Link></Button><Button asChild size="sm" variant="outline"><Link to="/board">4. Track applications</Link></Button></div>
+          <p className="text-xs text-muted-foreground">Already have a job in mind? Use Quick Tailor below. AI features need your own API key.</p>
+        </section>}
         {/* Input section */}
         <motion.section
           className="space-y-6 rounded-2xl border border-border bg-card p-6 md:p-8 shadow-sm"

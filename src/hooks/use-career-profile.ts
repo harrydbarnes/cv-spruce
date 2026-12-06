@@ -115,7 +115,7 @@ export function useCareerProfile() {
 
       if (user && supabase) {
         setSaving(true);
-        await supabase.from("career_profiles").upsert(
+        const { error } = await supabase.from("career_profiles").upsert(
           {
             user_id: user.id,
             basics: nextProfile.basics,
@@ -132,6 +132,7 @@ export function useCareerProfile() {
           },
           { onConflict: "user_id" }
         );
+        if (error) window.dispatchEvent(new CustomEvent("cv-spruce-sync-error", { detail: "Your profile could not sync. Your latest changes may only be on this device. Check your connection and save again." }));
         setSaving(false);
       }
     },

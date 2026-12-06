@@ -76,7 +76,7 @@ export function useApplications() {
   const upsertToCloud = useCallback(
     async (app: ApplicationRecord) => {
       if (!user || !supabase) return;
-      await supabase.from("applications").upsert(
+      const { error } = await supabase.from("applications").upsert(
         {
           id: app.id,
           user_id: user.id,
@@ -102,6 +102,7 @@ export function useApplications() {
         },
         { onConflict: "id" }
       );
+      if (error) window.dispatchEvent(new CustomEvent("cv-spruce-sync-error", { detail: "An application could not sync. Your latest work may only be on this device. Check your connection and try again." }));
     },
     [user]
   );

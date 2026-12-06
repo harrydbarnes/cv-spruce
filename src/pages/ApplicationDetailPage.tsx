@@ -39,6 +39,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { useLocalDraft } from "@/hooks/use-local-draft";
 import { useApplications } from "@/hooks/use-applications";
 import { useCareerProfile } from "@/hooks/use-career-profile";
 import { usePersistentApiKey } from "@/hooks/use-persistent-api-key";
@@ -104,13 +105,11 @@ export default function ApplicationDetailPage() {
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
   // Custom ATS Form Question Drafter state
-  const [formQuestions, setFormQuestions] = useState([{ id: crypto.randomUUID(), question: "", details: "" }]);
-  const [formInstructions, setFormInstructions] = useState("");
-  const [formTone, setFormTone] = useState<"concise" | "detailed">("concise");
+  const [formQuestions, setFormQuestions, questionsSaveError] = useLocalDraft(`cv-spruce-form-questions-${id}`, [{ id: crypto.randomUUID(), question: "", details: "" }]);
+  const [formInstructions, setFormInstructions, instructionsSaveError] = useLocalDraft(`cv-spruce-form-instructions-${id}`, "");
+  const [formTone, setFormTone] = useLocalDraft<"concise" | "detailed">(`cv-spruce-form-tone-${id}`, "concise");
   const [draftingAnswer, setDraftingAnswer] = useState(false);
-  const [draftedAnswers, setDraftedAnswers] = useState<
-    Array<{ id: string; question: string; answer: string; keyPointsUsed: string[] }>
-  >([]);
+  const [draftedAnswers, setDraftedAnswers, answersSaveError] = useLocalDraft<Array<{ id: string; question: string; answer: string; keyPointsUsed: string[] }>>(`cv-spruce-form-answers-${id}`, []);
 
   // Interactive Mock Interview state
   const [mockIdx, setMockIdx] = useState(0);
@@ -334,7 +333,6 @@ export default function ApplicationDetailPage() {
 
     setDraftingAnswer(true);
     try {
-      setDraftedAnswers([]);
       for (const item of formQuestions) {
         const q = item.question.trim();
         const res = await draftApplicationAnswerWithBruce({
@@ -350,7 +348,7 @@ export default function ApplicationDetailPage() {
           jobSpecText: app.jobSpecText,
           tone: formTone,
         });
-        setDraftedAnswers((prev) => [...prev, { id: item.id, question: q, answer: res.answer, keyPointsUsed: res.keyPointsUsed ?? [] }]);
+        setDraftedAnswers((prev) => [...prev.filter(answer => answer.id !== item.id), { id: item.id, question: q, answer: res.answer, keyPointsUsed: res.keyPointsUsed ?? [] }]);
       }
     } catch (err) {
       toast({
@@ -971,16 +969,17 @@ export default function ApplicationDetailPage() {
                       Application Form Question Drafter
                     </CardTitle>
                     <CardDescription className="text-xs">
-                      Paste the questions from the application form, including any guidance or word limits. Bruce uses your career profile and job details to draft answers. Review each answer before submitting it. Answers are available on this page until you leave it.
+                      Paste the questions from the application form, including any guidance or word limits. Bruce uses your career profile and job details to draft answers. Review each answer before submitting it. Questions and answers are saved on this device, not synced to other devices.
                     </CardDescription>
                   </CardHeader>
                   <CardContent className="space-y-4">
+                    {(questionsSaveError || instructionsSaveError || answersSaveError) && <p role="alert" className="text-sm text-destructive">{questionsSaveError || instructionsSaveError || answersSaveError}</p>}
                     <form onSubmit={handleDraftFormAnswer} className="space-y-3">
                       {formQuestions.map((item, index) => (
                         <div key={item.id} className="space-y-2 rounded-lg border border-border p-3">
                           <div className="flex items-center justify-between gap-2">
                             <Label htmlFor={`form-question-${item.id}`}>Question {index + 1}</Label>
-                            {formQuestions.length > 1 && <Button type="button" variant="ghost" size="sm" disabled={draftingAnswer} onClick={() => setFormQuestions(current => current.filter(q => q.id !== item.id))}>Remove</Button>}
+                            {formQuestions.length > 1 && <Button type="button" variant="ghost" size="sm" disabled={draftingAnswer} onClick={() => { setFormQuestions(current => current.filter(q => q.id !== item.id)); setDraftedAnswers(current => current.filter(answer => answer.id !== item.id)); }}>Remove</Button>}
                           </div>
                           <Textarea id={`form-question-${item.id}`} rows={2} placeholder="Paste the application question" value={item.question} disabled={draftingAnswer} className="bg-background text-sm" onChange={e => setFormQuestions(current => current.map(q => q.id === item.id ? { ...q, question: e.target.value } : q))} />
                           <Label htmlFor={`form-details-${item.id}`} className="text-xs">Question details or word limit (optional)</Label>
