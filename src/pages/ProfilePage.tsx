@@ -18,6 +18,7 @@ import {
   MessageCircle,
 } from "lucide-react";
 import { downloadWorkspaceBackup, restoreWorkspaceBackup } from "@/lib/workspace-backup";
+import { NextMoveDialog } from "@/components/profile/NextMoveDialog";
 import { BruceInterviewDialog } from "@/components/profile/BruceInterviewDialog";
 import { useAiPreferences } from "@/hooks/use-ai-preferences";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -70,6 +71,7 @@ export default function ProfilePage() {
   }
 
   const [interviewOpen, setInterviewOpen] = useState(false);
+  const [nextMoveOpen, setNextMoveOpen] = useState(() => new URLSearchParams(window.location.search).get("nextMove") === "1");
   const gemini = usePersistentApiKey("gemini");
   const openai = usePersistentApiKey("openai");
   const claude = usePersistentApiKey("claude");
@@ -270,6 +272,13 @@ export default function ProfilePage() {
             </CardContent>
           </Card>
         </div>
+
+        <Card className="border-border bg-card">
+          <CardHeader className="flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div><CardTitle className="flex items-center gap-2 text-lg"><Sparkles className="h-5 w-5 text-primary" />Find my next move</CardTitle><CardDescription>Not sure which job titles to search for? Tell Bruce about your work, what you enjoy and what you want to change.</CardDescription></div>
+            <Button type="button" variant="outline" onClick={() => setNextMoveOpen(true)}>Explore job ideas</Button>
+          </CardHeader>
+        </Card>
 
         {/* Bruce Career Story & Preferences (Jack & Jill-inspired) */}
         <Card className="border-border bg-card">
@@ -1007,6 +1016,14 @@ export default function ProfilePage() {
         </Card>
       </main>
 
+      <NextMoveDialog open={nextMoveOpen} onOpenChange={setNextMoveOpen} profile={draft} provider={importModel} modelId={activeModelId} thinkingLevel={thinkingLevel} apiKey={activeKey} onApply={async (roles) => {
+        const existing = new Set(draft.preferences.targetRoles.map(role => role.trim().toLowerCase()));
+        const additions = roles.map(role => role.trim()).filter(role => { const key = role.toLowerCase(); if (!key || existing.has(key)) return false; existing.add(key); return true; });
+        const updated = { ...draft, preferences: { ...draft.preferences, targetRoles: [...draft.preferences.targetRoles, ...additions] } };
+        setDraft(updated);
+        await updateProfile(updated);
+        toast({ title: "Target roles updated", description: "Use Sync Watchers from My Profile in Discover to search for your selected titles." });
+      }} />
       <BruceInterviewDialog
         open={interviewOpen}
         onOpenChange={setInterviewOpen}

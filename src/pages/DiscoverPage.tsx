@@ -310,6 +310,7 @@ export default function DiscoverPage() {
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2">
+            <Button variant="outline" onClick={() => navigate("/profile?nextMove=1")}>Find my next move</Button>
             <Button onClick={handleScan} disabled={scanning} className="gap-2">
               {scanning ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
