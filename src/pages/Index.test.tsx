@@ -1,3 +1,4 @@
+import { MemoryRouter } from "react-router-dom";
 import { render, screen, fireEvent, act } from "@testing-library/react";
 import Index from "./Index";
 import { vi, describe, it, expect, beforeEach, afterEach } from "vitest";
@@ -47,7 +48,7 @@ describe("Index API Key Persistence", () => {
     localStorage.setItem("save-gemini-key", "true");
     localStorage.setItem("gemini-key", "test-key-123");
 
-    render(<Index />);
+    render(<MemoryRouter><Index /></MemoryRouter>);
 
     const input = screen.getByTestId("key-input") as HTMLInputElement;
     expect(input.value).toBe("test-key-123");
@@ -56,7 +57,7 @@ describe("Index API Key Persistence", () => {
   it("saves API key to localStorage when save preference is true after debounce", () => {
     // Setup: preference true
     localStorage.setItem("save-gemini-key", "true");
-    render(<Index />);
+    render(<MemoryRouter><Index /></MemoryRouter>);
     const input = screen.getByTestId("key-input") as HTMLInputElement;
 
     // Simulate typing
@@ -75,7 +76,7 @@ describe("Index API Key Persistence", () => {
   });
 
   it("saves API key to sessionStorage when save preference is false (default)", () => {
-     render(<Index />);
+     render(<MemoryRouter><Index /></MemoryRouter>);
      const input = screen.getByTestId("key-input") as HTMLInputElement;
 
      // Simulate typing
@@ -95,7 +96,7 @@ describe("Index API Key Persistence", () => {
       localStorage.setItem("save-gemini-key", "true");
       localStorage.setItem("gemini-key", "key-to-move");
 
-      render(<Index />);
+      render(<MemoryRouter><Index /></MemoryRouter>);
 
       // Ensure it loaded correctly
       const input = screen.getByTestId("key-input") as HTMLInputElement;

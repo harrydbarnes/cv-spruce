@@ -1,3 +1,4 @@
+import { MemoryRouter } from "react-router-dom";
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { vi, describe, it, expect, beforeEach } from 'vitest';
 import Index from '../pages/Index';
@@ -58,7 +59,7 @@ describe('Performance Optimization', () => {
   });
 
   it('should not re-render heavy components when typing in JobSpecInput', () => {
-    render(<Index />);
+    render(<MemoryRouter><Index /></MemoryRouter>);
     const textarea = screen.getByPlaceholderText(/Paste the job specification here/i);
     const initialFileUploadCalls = FileUploadMock.mock.calls.length;
     const initialTailorSectionCalls = TailorSectionMock.mock.calls.length;
@@ -73,7 +74,7 @@ describe('Performance Optimization', () => {
   });
 
   it('should not re-render GenerateButton when typing in JobSpecInput if requirements status does not change', async () => {
-    render(<Index />);
+    render(<MemoryRouter><Index /></MemoryRouter>);
     const textarea = screen.getByPlaceholderText(/Paste the job specification here/i);
 
     // Initial render count
