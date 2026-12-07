@@ -34,7 +34,7 @@ export default function BatchTailor({ apiKey, provider, modelId, thinkingLevel, 
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const [results, setResults, resultsSaveError] = useLocalDraft<Record<string, AiResponse>>("cv-spruce-batch-results-v1", {});
-  const [saved, setSaved] = useLocalDraft<string[]>("cv-spruce-batch-saved-v1", []);
+  const [saved, setSaved, savedSaveError] = useLocalDraft<string[]>("cv-spruce-batch-saved-v1", []);
   const [selected, setSelected] = useState(() => Object.keys(results)[0] || "");
   const [importNotes, setImportNotes] = useState<Record<string, string>>({});
 
@@ -135,8 +135,8 @@ export default function BatchTailor({ apiKey, provider, modelId, thinkingLevel, 
   const selectedJob = jobs.find(j => j.id === selected);
   return (
     <div className="space-y-5">
-      {(jobsSaveError || groupsSaveError || resultsSaveError) && <p role="alert" className="text-sm text-destructive">{jobsSaveError || groupsSaveError || resultsSaveError}</p>}
-      <p className="text-xs text-muted-foreground">Your batch and completed results are saved on this device only. Reopen Multiple jobs to continue. Re-select the same CV before continuing.</p>
+      {(jobsSaveError || groupsSaveError || resultsSaveError || savedSaveError) && <p role="alert" className="text-sm text-destructive">{jobsSaveError || groupsSaveError || resultsSaveError || savedSaveError}</p>}
+      <p className="text-xs text-muted-foreground">Your batch is saved on this device. When signed in, drafts also attempt to sync; any sync problems are shown here. Re-select the same CV before continuing.</p>
       <div><h2 className="text-lg font-semibold">Tailor for multiple jobs</h2><p className="text-sm text-muted-foreground">Add up to five roles. Bruce will suggest which can share a CV, and you can change the groups before generating.</p></div>
       <p className="text-xs text-muted-foreground">Job links are fetched through a third-party proxy. Avoid private or sensitive links. If a link is blocked, paste the description instead. Fetched listings are sent to your selected AI provider to detect dates, using one AI request per import. Your CV and job descriptions are also sent for analysis.</p>
       {jobs.map((job, index) => (

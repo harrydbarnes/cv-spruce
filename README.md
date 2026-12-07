@@ -51,7 +51,7 @@ bun run build       # Production bundle
 ## Enabling Cloud Accounts & Daily Job Scanning (Optional) ☁️
 
 1. Create a free [Supabase](https://supabase.com/) project.
-2. Run [`supabase/migrations/001_initial_schema.sql`](./supabase/migrations/001_initial_schema.sql) in the Supabase SQL Editor (creates `career_profiles`, `job_watchers`, `discovered_jobs`, and `applications` with strict RLS).
+2. Run [`supabase/migrations/001_initial_schema.sql`](./supabase/migrations/001_initial_schema.sql) and [`002_workspace_drafts.sql`](./supabase/migrations/002_workspace_drafts.sql) in the Supabase SQL Editor. Existing deployments must also apply the second migration for draft sync.
 3. Copy `.env.example` to `.env` and set:
    ```env
    VITE_SUPABASE_URL=https://<your-project>.supabase.co

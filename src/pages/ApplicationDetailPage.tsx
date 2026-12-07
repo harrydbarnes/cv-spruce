@@ -107,7 +107,7 @@ export default function ApplicationDetailPage() {
   // Custom ATS Form Question Drafter state
   const [formQuestions, setFormQuestions, questionsSaveError] = useLocalDraft(`cv-spruce-form-questions-${id}`, [{ id: crypto.randomUUID(), question: "", details: "" }]);
   const [formInstructions, setFormInstructions, instructionsSaveError] = useLocalDraft(`cv-spruce-form-instructions-${id}`, "");
-  const [formTone, setFormTone] = useLocalDraft<"concise" | "detailed">(`cv-spruce-form-tone-${id}`, "concise");
+  const [formTone, setFormTone, toneSaveError] = useLocalDraft<"concise" | "detailed">(`cv-spruce-form-tone-${id}`, "concise");
   const [draftingAnswer, setDraftingAnswer] = useState(false);
   const [draftedAnswers, setDraftedAnswers, answersSaveError] = useLocalDraft<Array<{ id: string; question: string; answer: string; keyPointsUsed: string[] }>>(`cv-spruce-form-answers-${id}`, []);
 
@@ -969,11 +969,11 @@ export default function ApplicationDetailPage() {
                       Application Form Question Drafter
                     </CardTitle>
                     <CardDescription className="text-xs">
-                      Paste the questions from the application form, including any guidance or word limits. Bruce uses your career profile and job details to draft answers. Review each answer before submitting it. Questions and answers are saved on this device, not synced to other devices.
+                      Paste the questions from the application form, including any guidance or word limits. Bruce uses your career profile and job details to draft answers. Review each answer before submitting it. Questions and answers are saved on this device. When signed in, drafts also attempt to sync; any sync problems are shown here.
                     </CardDescription>
                   </CardHeader>
                   <CardContent className="space-y-4">
-                    {(questionsSaveError || instructionsSaveError || answersSaveError) && <p role="alert" className="text-sm text-destructive">{questionsSaveError || instructionsSaveError || answersSaveError}</p>}
+                    {(questionsSaveError || instructionsSaveError || answersSaveError || toneSaveError) && <p role="alert" className="text-sm text-destructive">{questionsSaveError || instructionsSaveError || answersSaveError || toneSaveError}</p>}
                     <form onSubmit={handleDraftFormAnswer} className="space-y-3">
                       {formQuestions.map((item, index) => (
                         <div key={item.id} className="space-y-2 rounded-lg border border-border p-3">

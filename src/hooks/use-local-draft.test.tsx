@@ -1,4 +1,5 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, vi } from "vitest";
+vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ user: null }) }));
 import { act, renderHook } from "@testing-library/react";
 import { useLocalDraft } from "./use-local-draft";
 

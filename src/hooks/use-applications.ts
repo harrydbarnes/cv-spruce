@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/lib/supabase";
 import type { ApplicationRecord, ApplicationStatus } from "@/lib/application-utils";
@@ -19,6 +19,9 @@ export function useApplications() {
   const { user } = useAuth();
   const [applications, setApplications] = useState<ApplicationRecord[]>(() => loadLocalApps());
   const [loading, setLoading] = useState(false);
+  const applicationsRef = useRef(applications);
+  applicationsRef.current = applications;
+  const pendingWrites = useRef<Record<string, Promise<void>>>({});
 
   useEffect(() => {
     localStorage.setItem(LOCAL_KEY, JSON.stringify(applications));
@@ -34,9 +37,10 @@ export function useApplications() {
       .select("*")
       .eq("user_id", user.id)
       .order("updated_at", { ascending: false })
-      .then(({ data }) => {
+      .then(({ data, error }) => {
         if (!active) return;
         setLoading(false);
+        if (error) { window.dispatchEvent(new CustomEvent("cv-spruce-sync-error", { detail: "Applications could not be loaded from the cloud. Local data is still available." })); return; }
         if (data && data.length > 0) {
           setApplications(
             data.map((row) => ({
@@ -138,7 +142,8 @@ export function useApplications() {
         updatedAt: now,
       };
 
-      setApplications((prev) => [created, ...prev]);
+      applicationsRef.current = [created, ...applicationsRef.current];
+      setApplications(applicationsRef.current);
       await upsertToCloud(created);
       return created;
     },
@@ -150,30 +155,21 @@ export function useApplications() {
       id: string,
       patch: Partial<ApplicationRecord> | ((prev: ApplicationRecord) => ApplicationRecord)
     ) => {
-      let updatedRecord: ApplicationRecord | null = null;
-      setApplications((prev) =>
-        prev.map((app) => {
-          if (app.id !== id) return app;
-          const next =
-            typeof patch === "function"
-              ? patch(app)
-              : {
-                  ...app,
-                  ...patch,
-                  appliedAt:
-                    patch.status === "applied" && !app.appliedAt
-                      ? new Date().toISOString()
-                      : patch.appliedAt ?? app.appliedAt,
-                  updatedAt: new Date().toISOString(),
-                };
-          updatedRecord = next;
-          return next;
-        })
-      );
+      const current = applicationsRef.current.find((app) => app.id === id);
+      if (!current) return;
+      const next = typeof patch === "function" ? patch(current) : {
+        ...current, ...patch,
+        appliedAt: patch.status === "applied" && !current.appliedAt ? new Date().toISOString() : patch.appliedAt ?? current.appliedAt,
+        updatedAt: new Date().toISOString(),
+      };
+      applicationsRef.current = applicationsRef.current.map(app => app.id === id ? next : app);
+      setApplications(applicationsRef.current);
+      // Serialize writes per application so an older keystroke cannot arrive last.
+      const previous = pendingWrites.current[id] || Promise.resolve();
+      const write = previous.catch(() => {}).then(() => upsertToCloud(next));
+      pendingWrites.current[id] = write;
+      await write;
 
-      if (updatedRecord) {
-        await upsertToCloud(updatedRecord);
-      }
     },
     [upsertToCloud]
   );

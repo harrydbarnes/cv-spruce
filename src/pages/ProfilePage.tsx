@@ -35,6 +35,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { useAuth } from "@/contexts/AuthContext";
 import { useCareerProfile } from "@/hooks/use-career-profile";
 import { usePersistentApiKey } from "@/hooks/use-persistent-api-key";
 import { extractTextFromFile } from "@/lib/extract-text";
@@ -55,6 +56,7 @@ const csvToList = (val: string) =>
 
 export default function ProfilePage() {
   const { profile, saving, strength, updateProfile, removeFeedbackSignal } = useCareerProfile();
+  const { user } = useAuth();
   const { toast } = useToast();
   const {
     provider: importModel,
@@ -988,6 +990,10 @@ export default function ProfilePage() {
                   const file = e.target.files?.[0];
                   e.target.value = "";
                   if (!file) return;
+                  if (user) {
+                    toast({ title: "Sign out before restoring", description: "Cloud data can overwrite a local restore. Sign out first and export a backup of your current workspace.", variant: "destructive" });
+                    return;
+                  }
                   try {
                     const text = await file.text();
                     const { restoredSections } = restoreWorkspaceBackup(text);
