@@ -6,6 +6,7 @@ export interface WorkspaceBackupV1 {
   discoveredJobs: unknown;
   applications: unknown;
   lastActiveAt: string | null;
+  drafts?: Record<string, unknown>;
 }
 
 const KEYS = {
@@ -15,6 +16,8 @@ const KEYS = {
   applications: "cv-spruce-applications-v1",
   lastActiveAt: "cv-spruce-last-active-at",
 } as const;
+
+const DRAFT_KEYS = /^(cv-spruce-batch-(jobs|groups|results|saved)-v1|cv-spruce-form-(questions|instructions|tone|answers)-[a-zA-Z0-9_-]+)$/;
 
 function safeParse(raw: string | null): unknown {
   if (!raw) return null;
@@ -26,6 +29,11 @@ function safeParse(raw: string | null): unknown {
 }
 
 export function createWorkspaceBackup(): WorkspaceBackupV1 {
+  const drafts: Record<string, unknown> = {};
+  for (let i = 0; i < localStorage.length; i++) {
+    const key = localStorage.key(i);
+    if (key && DRAFT_KEYS.test(key)) { const value = safeParse(localStorage.getItem(key)); if (value !== null) drafts[key] = value; }
+  }
   return {
     schemaVersion: 1,
     exportedAt: new Date().toISOString(),
@@ -34,6 +42,7 @@ export function createWorkspaceBackup(): WorkspaceBackupV1 {
     discoveredJobs: safeParse(localStorage.getItem(KEYS.discoveredJobs)),
     applications: safeParse(localStorage.getItem(KEYS.applications)),
     lastActiveAt: localStorage.getItem(KEYS.lastActiveAt),
+    drafts,
   };
 }
 
@@ -89,6 +98,16 @@ export function restoreWorkspaceBackup(rawJson: string): {
   }
   if (typeof parsed.lastActiveAt === "string") {
     localStorage.setItem(KEYS.lastActiveAt, parsed.lastActiveAt);
+  }
+
+  if (parsed.drafts && typeof parsed.drafts === "object" && !Array.isArray(parsed.drafts)) {
+    let count = 0;
+    for (const [key, value] of Object.entries(parsed.drafts)) {
+      if (!DRAFT_KEYS.test(key)) continue;
+      const valid = key.includes("instructions-") || key.includes("tone-") ? typeof value === "string" : key.includes("results-v1") ? value !== null && typeof value === "object" && !Array.isArray(value) : Array.isArray(value);
+      if (valid) { localStorage.setItem(key, JSON.stringify(value)); count++; }
+    }
+    if (count) restoredSections.push(`${count} Draft sections`);
   }
 
   if (restoredSections.length === 0) {

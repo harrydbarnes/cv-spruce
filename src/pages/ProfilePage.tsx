@@ -959,7 +959,7 @@ export default function ProfilePage() {
               Workspace Backup &amp; Portability
             </CardTitle>
             <CardDescription className="text-xs">
-              Export your entire local workspace (Master Profile, job watchers, discovered roles, and Kanban board) as a JSON file, or restore a previous backup.
+              Export your local workspace, including your profile, applications, application question drafts and multiple-job drafts, as a JSON file. API keys are not included. Importing a backup replaces the included sections on this device.
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-wrap gap-3">
