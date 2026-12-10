@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, fireEvent } from "@testing-library/react";
 import { TabSelector } from "./TabSelector";
 import { vi, describe, it, expect, beforeAll } from "vitest";
 
@@ -60,5 +60,37 @@ describe("TabSelector", () => {
 
     expect(tab1).toHaveAttribute("aria-selected", "true");
     expect(tab2).toHaveAttribute("aria-selected", "false");
+    expect(tab1).toHaveAttribute("tabindex", "0");
+    expect(tab2).toHaveAttribute("tabindex", "-1");
+  });
+
+  it("supports keyboard arrow, Home, and End navigation across tabs", () => {
+    const options = [
+      { id: "opt1", label: "Option 1" },
+      { id: "opt2", label: "Option 2" },
+      { id: "opt3", label: "Option 3" },
+    ];
+    const onChange = vi.fn();
+    render(
+      <TabSelector
+        options={options}
+        value="opt1"
+        onChange={onChange}
+        layoutId="test-keyboard"
+      />
+    );
+
+    const tab1 = screen.getByRole("tab", { name: "Option 1" });
+    fireEvent.keyDown(tab1, { key: "ArrowRight" });
+    expect(onChange).toHaveBeenLastCalledWith("opt2");
+
+    fireEvent.keyDown(tab1, { key: "End" });
+    expect(onChange).toHaveBeenLastCalledWith("opt3");
+
+    fireEvent.keyDown(tab1, { key: "ArrowLeft" });
+    expect(onChange).toHaveBeenLastCalledWith("opt3");
+
+    fireEvent.keyDown(tab1, { key: "Home" });
+    expect(onChange).toHaveBeenLastCalledWith("opt1");
   });
 });

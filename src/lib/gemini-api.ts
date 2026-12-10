@@ -12,6 +12,7 @@ import {
   ThinkingLevel,
 } from "./types";
 import { validateAiResponse } from "./validation-utils";
+import { getRequestTimeoutSignal } from "./ai-client";
 import { generateSystemInstruction, generateUserPrompt } from "./prompt-utils";
 import { MODEL_IDS, resolveThinkingLevel } from "./constants";
 
@@ -118,6 +119,7 @@ export async function callGeminiApi(
       "Content-Type": "application/json",
       "x-goog-api-key": apiKey,
     },
+    signal: getRequestTimeoutSignal(),
     body: JSON.stringify(requestBody),
   });
 

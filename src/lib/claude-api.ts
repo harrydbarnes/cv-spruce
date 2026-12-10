@@ -6,6 +6,7 @@ import {
   ThinkingLevel,
 } from "./types";
 import { validateAiResponse } from "./validation-utils";
+import { getRequestTimeoutSignal } from "./ai-client";
 import { generateSystemInstruction, generateUserPrompt } from "./prompt-utils";
 import { ANTHROPIC_VERSION, MODEL_IDS, resolveThinkingLevel } from "./constants";
 
@@ -57,6 +58,7 @@ export async function callClaudeApi(
       "content-type": "application/json",
       "anthropic-dangerously-allow-browser": "true"
     },
+    signal: getRequestTimeoutSignal(),
     body: JSON.stringify(requestBody),
   });
 

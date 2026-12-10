@@ -41,6 +41,7 @@ import {
   type ApplicationStatus,
 } from "@/lib/application-utils";
 import { useToast } from "@/hooks/use-toast";
+import { getSafeHttpUrl } from "@/lib/validation-utils";
 import Footer from "@/components/Footer";
 
 const BOARD_COLUMNS: ApplicationStatus[] = [
@@ -98,7 +99,7 @@ export default function BoardPage() {
 
   return (
     <div className="min-h-screen bg-background">
-      <main className="container mx-auto max-w-7xl space-y-6 px-4 py-8 pb-20">
+      <main id="main-content" className="container mx-auto max-w-7xl space-y-6 px-4 py-8 pb-20">
         {/* Header */}
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
@@ -236,7 +237,7 @@ export default function BoardPage() {
               <Card key={colStatus} className="flex flex-col border-border bg-card/90">
                 <CardHeader className="flex-row items-center justify-between space-y-0 pb-3">
                   <div>
-                    <CardTitle className="text-base font-bold">{meta.label}</CardTitle>
+                    <CardTitle as="h2" className="text-base font-bold">{meta.label}</CardTitle>
                     <p className="text-xs text-muted-foreground">{meta.description}</p>
                   </div>
                   <Badge variant="secondary" className="font-mono">
@@ -252,6 +253,7 @@ export default function BoardPage() {
                     colItems.map((app) => {
                       const due = isFollowUpDue(app);
                       const stale = isApplicationStale(app);
+                      const safeJobUrl = getSafeHttpUrl(app.jobUrl);
                       return (
                         <div
                           key={app.id}
@@ -310,7 +312,7 @@ export default function BoardPage() {
                                 void updateApplication(app.id, { status: val as ApplicationStatus })
                               }
                             >
-                              <SelectTrigger className="h-7 w-32 bg-card text-xs">
+                              <SelectTrigger aria-label={`Status for ${app.roleTitle}`} className="h-7 w-32 bg-card text-xs">
                                 <SelectValue />
                               </SelectTrigger>
                               <SelectContent>
@@ -323,9 +325,9 @@ export default function BoardPage() {
                             </Select>
 
                             <div className="flex items-center gap-1">
-                              {app.jobUrl && (
+                              {safeJobUrl && (
                                 <a
-                                  href={app.jobUrl}
+                                  href={safeJobUrl}
                                   target="_blank"
                                   rel="noopener noreferrer"
                                   className="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"

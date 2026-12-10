@@ -68,6 +68,7 @@ import {
 import { downloadApplyPackZip } from "@/lib/zip-pack";
 import type { ModelType } from "@/lib/types";
 import { useToast } from "@/hooks/use-toast";
+import { getSafeHttpUrl } from "@/lib/validation-utils";
 import Footer from "@/components/Footer";
 
 const callers = {
@@ -245,6 +246,8 @@ export default function ApplicationDetailPage() {
   }
 
   const masterCvText = profileToCvMarkdown(profile);
+
+  const safeJobUrl = getSafeHttpUrl(app.jobUrl);
 
   const handleCopy = async (label: string, text: string) => {
     await navigator.clipboard.writeText(text);
@@ -594,7 +597,7 @@ export default function ApplicationDetailPage() {
 
   return (
     <div className="min-h-screen bg-background">
-      <main className="container mx-auto max-w-7xl space-y-6 px-4 py-6 pb-20">
+      <main id="main-content" className="container mx-auto max-w-7xl space-y-6 px-4 py-6 pb-20">
         {/* Top bar */}
         <div className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-5 lg:flex-row lg:items-center lg:justify-between">
           <div className="space-y-1">
@@ -616,9 +619,9 @@ export default function ApplicationDetailPage() {
                 </Badge>
               )}
             </div>
-            {app.jobUrl && (
+            {safeJobUrl && (
               <a
-                href={app.jobUrl}
+                href={safeJobUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
@@ -636,7 +639,7 @@ export default function ApplicationDetailPage() {
                 void updateApplication(app.id, { status: v as ApplicationStatus })
               }
             >
-              <SelectTrigger className="w-36 bg-background">
+              <SelectTrigger aria-label="Application status" className="w-36 bg-background">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -649,7 +652,7 @@ export default function ApplicationDetailPage() {
             </Select>
 
             <Select value={model} onValueChange={(v) => setModel(v as ModelType)}>
-              <SelectTrigger className="w-28 bg-background">
+              <SelectTrigger aria-label="AI provider" className="w-28 bg-background">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -714,7 +717,7 @@ export default function ApplicationDetailPage() {
           <div className="space-y-4 lg:col-span-4">
             <Card className="border-border bg-card">
               <CardHeader className="pb-3">
-                <CardTitle className="flex items-center gap-2 text-base">
+                <CardTitle as="h2" className="flex items-center gap-2 text-base">
                   <Target className="h-4 w-4 text-primary" />
                   Match &amp; Gaps
                 </CardTitle>
@@ -752,7 +755,7 @@ export default function ApplicationDetailPage() {
 
             <Card className="border-border bg-card">
               <CardHeader className="pb-3">
-                <CardTitle className="flex items-center gap-2 text-base">
+                <CardTitle as="h2" className="flex items-center gap-2 text-base">
                   <Calendar className="h-4 w-4 text-primary" />
                   Monitoring &amp; Notes
                 </CardTitle>
@@ -794,10 +797,13 @@ export default function ApplicationDetailPage() {
 
             <Card className="border-border bg-card">
               <CardHeader className="pb-2">
-                <CardTitle className="text-base">Job Specification</CardTitle>
+                <CardTitle as="h2" className="text-base">
+                  <label htmlFor="detail-job-spec">Job Specification</label>
+                </CardTitle>
               </CardHeader>
               <CardContent>
                 <Textarea
+                  id="detail-job-spec"
                   rows={8}
                   value={app.jobSpecText}
                   onChange={(e) => void updateApplication(app.id, { jobSpecText: e.target.value })}
@@ -842,13 +848,13 @@ export default function ApplicationDetailPage() {
                 <Card className="border-border bg-card">
                   <CardHeader className="flex-row flex-wrap items-center justify-between gap-2 space-y-0 pb-3">
                     <div>
-                      <CardTitle className="text-lg">Tailored CV (Markdown + Live Preview)</CardTitle>
+                      <CardTitle as="h2" className="text-lg">Tailored CV (Markdown + Live Preview)</CardTitle>
                       <CardDescription className="text-xs">
                         Edit Markdown, inspect live ATS keyword coverage, or export a themed PDF.
                       </CardDescription>
                     </div>
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <div className="inline-flex rounded-lg border border-border bg-background p-0.5">
+                      <div role="group" aria-label="CV editor view mode" className="inline-flex rounded-lg border border-border bg-background p-0.5">
                         {(
                           [
                             { id: "edit", label: "Edit", icon: Code2 },
@@ -859,6 +865,7 @@ export default function ApplicationDetailPage() {
                           <button
                             key={modeId}
                             type="button"
+                            aria-pressed={cvViewMode === modeId}
                             onClick={() => setCvViewMode(modeId)}
                             className={`inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-medium transition-colors ${
                               cvViewMode === modeId
@@ -872,7 +879,7 @@ export default function ApplicationDetailPage() {
                         ))}
                       </div>
                       <Select value={pdfTheme} onValueChange={(v) => setPdfTheme(v as PdfTheme)}>
-                        <SelectTrigger className="h-8 w-36 bg-background text-xs">
+                        <SelectTrigger aria-label="CV PDF theme" className="h-8 w-36 bg-background text-xs">
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
@@ -956,6 +963,7 @@ export default function ApplicationDetailPage() {
                     >
                       {cvViewMode !== "preview" && (
                         <Textarea
+                          aria-label="Tailored CV Markdown"
                           rows={22}
                           value={app.tailoredCv}
                           onChange={(e) => void updateApplication(app.id, { tailoredCv: e.target.value })}
@@ -987,10 +995,10 @@ export default function ApplicationDetailPage() {
               <TabsContent value="cover" className="mt-4">
                 <Card className="border-border bg-card">
                   <CardHeader className="flex-row flex-wrap items-center justify-between gap-2 space-y-0 pb-3">
-                    <CardTitle className="text-lg">Tailored Cover Letter</CardTitle>
+                    <CardTitle as="h2" className="text-lg">Tailored Cover Letter</CardTitle>
                     <div className="flex flex-wrap items-center gap-1.5">
                       <Select value={pdfTheme} onValueChange={(v) => setPdfTheme(v as PdfTheme)}>
-                        <SelectTrigger className="h-8 w-36 bg-background text-xs">
+                        <SelectTrigger aria-label="Cover letter PDF theme" className="h-8 w-36 bg-background text-xs">
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
@@ -1030,6 +1038,7 @@ export default function ApplicationDetailPage() {
                   </CardHeader>
                   <CardContent>
                     <Textarea
+                      aria-label="Tailored cover letter"
                       rows={18}
                       value={app.coverLetter}
                       onChange={(e) => void updateApplication(app.id, { coverLetter: e.target.value })}
@@ -1044,7 +1053,7 @@ export default function ApplicationDetailPage() {
               <TabsContent value="form_qna" className="mt-4 space-y-4">
                 <Card className="border-border bg-card">
                   <CardHeader className="pb-3">
-                    <CardTitle className="flex items-center gap-2 text-lg">
+                    <CardTitle as="h2" className="flex items-center gap-2 text-lg">
                       <HelpCircle className="h-5 w-5 text-primary" />
                       Application Form Question Drafter
                     </CardTitle>
@@ -1150,7 +1159,7 @@ export default function ApplicationDetailPage() {
                   <CardHeader className="pb-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
-                        <CardTitle className="flex items-center gap-2 text-lg">
+                        <CardTitle as="h2" className="flex items-center gap-2 text-lg">
                           <MessageSquare className="h-5 w-5 text-primary" />
                           Interactive Mock Interview
                         </CardTitle>
@@ -1213,6 +1222,7 @@ export default function ApplicationDetailPage() {
 
                     <form onSubmit={handleEvaluateMock} className="space-y-2.5">
                       <Textarea
+                        aria-label="Mock interview practice answer"
                         rows={4}
                         placeholder="Type or dictate your STAR answer..."
                         value={mockAnswer}
@@ -1292,7 +1302,7 @@ export default function ApplicationDetailPage() {
                 <Card className="border-border bg-card">
                   <CardHeader className="flex-col gap-2 sm:flex-row sm:items-center sm:justify-between pb-3">
                     <div>
-                      <CardTitle className="flex items-center gap-2 text-lg">
+                      <CardTitle as="h2" className="flex items-center gap-2 text-lg">
                         <PoundSterling className="h-5 w-5 text-primary" />
                         UK Salary &amp; Offer Coach
                       </CardTitle>
@@ -1379,7 +1389,7 @@ export default function ApplicationDetailPage() {
                 {/* 3. Study Q&A Cards */}
                 <Card className="border-border bg-card">
                   <CardHeader>
-                    <CardTitle className="text-lg">Generated Interview Prep Q&amp;A</CardTitle>
+                    <CardTitle as="h2" className="text-lg">Generated Interview Prep Q&amp;A</CardTitle>
                   </CardHeader>
                   <CardContent className="space-y-4">
                     {app.interviewQna.length === 0 ? (
@@ -1406,7 +1416,7 @@ export default function ApplicationDetailPage() {
               <TabsContent value="chat" className="mt-4 space-y-4">
                 <Card className="border-border bg-card">
                   <CardHeader className="pb-3">
-                    <CardTitle className="text-lg">Refine with Bruce</CardTitle>
+                    <CardTitle as="h2" className="text-lg">Refine with Bruce</CardTitle>
                     <CardDescription className="text-xs">
                       Ask for targeted edits (e.g. &ldquo;Make the summary 2 lines&rdquo; or &ldquo;Emphasise TypeScript architecture&rdquo;). Every edit is saved to version history.
                     </CardDescription>
@@ -1447,6 +1457,7 @@ export default function ApplicationDetailPage() {
                         </SelectContent>
                       </Select>
                       <Input
+                        aria-label="Refinement instructions for Bruce"
                         placeholder="Tell Bruce how to improve this draft..."
                         value={chatInput}
                         onChange={(e) => setChatInput(e.target.value)}
@@ -1468,7 +1479,7 @@ export default function ApplicationDetailPage() {
                 {app.cvVersions.length > 0 && (
                   <Card className="border-border bg-card">
                     <CardHeader className="pb-2">
-                      <CardTitle className="text-base">Version History</CardTitle>
+                      <CardTitle as="h2" className="text-base">Version History</CardTitle>
                     </CardHeader>
                     <CardContent className="space-y-2">
                       {app.cvVersions.map((ver) => (

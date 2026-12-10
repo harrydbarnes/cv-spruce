@@ -47,6 +47,7 @@ import {
 import { computeScanCadence } from "@/lib/scan-cadence";
 import type { ModelType } from "@/lib/types";
 import { useToast } from "@/hooks/use-toast";
+import { getSafeHttpUrl } from "@/lib/validation-utils";
 import Footer from "@/components/Footer";
 
 const UK_QUICK_PRESETS: Array<{
@@ -290,7 +291,7 @@ export default function DiscoverPage() {
 
   return (
     <div className="min-h-screen bg-background">
-      <main className="container mx-auto max-w-6xl space-y-6 px-4 py-8 pb-20">
+      <main id="main-content" className="container mx-auto max-w-6xl space-y-6 px-4 py-8 pb-20">
         {/* Header */}
         <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
           <div>
@@ -322,7 +323,7 @@ export default function DiscoverPage() {
 
             <div className="flex items-center gap-1.5">
               <Select value={scoreModel} onValueChange={(v) => setScoreModel(v as ModelType)}>
-                <SelectTrigger className="h-10 w-28 bg-card">
+                <SelectTrigger aria-label="AI scoring provider" className="h-10 w-28 bg-card">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -352,7 +353,7 @@ export default function DiscoverPage() {
         <div className="grid gap-6 lg:grid-cols-3">
           <Card className="order-2 border-border bg-card lg:order-1 lg:col-span-1">
             <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-lg">
+              <CardTitle as="h2" className="flex items-center gap-2 text-lg">
                 <SlidersHorizontal className="h-4 w-4 text-primary" />
                 Job Watchers ({watchers.length})
               </CardTitle>
@@ -404,9 +405,9 @@ export default function DiscoverPage() {
 
               <form onSubmit={handleAddWatcher} className="space-y-3 rounded-xl border border-border bg-background/60 p-3">
                 <div className="space-y-1">
-                  <Label className="text-xs">Source</Label>
+                  <Label htmlFor="watcher-source" className="text-xs">Source</Label>
                   <Select value={newSource} onValueChange={(v) => setNewSource(v as JobSource)}>
-                    <SelectTrigger className="bg-background">
+                    <SelectTrigger id="watcher-source" className="bg-background">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -578,8 +579,9 @@ export default function DiscoverPage() {
           {/* Feed Results (shown first on mobile, right 2 columns on desktop) */}
           <div className="order-1 space-y-4 lg:order-2 lg:col-span-2">
             {/* Filter bar */}
-            <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-card p-3">
+            <search aria-label="Filter discovered jobs" className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-card p-3">
               <Input
+                aria-label="Filter discovered roles"
                 placeholder="Filter discovered roles..."
                 value={filterText}
                 onChange={(e) => setFilterText(e.target.value)}
@@ -593,7 +595,7 @@ export default function DiscoverPage() {
                 <Switch checked={hideDisliked} onCheckedChange={setHideDisliked} />
                 Hide passed
               </label>
-            </div>
+            </search>
 
             {scanErrors.length > 0 && (
               <div className="flex items-start gap-2 rounded-xl border border-destructive/40 bg-destructive/10 p-3 text-xs text-destructive">
@@ -625,10 +627,13 @@ export default function DiscoverPage() {
               </Card>
             ) : (
               <div className="space-y-3">
-                {visibleJobs.map((job) => (
+                <h2 className="sr-only">Matching Roles</h2>
+                {visibleJobs.map((job) => {
+                  const safeJobUrl = getSafeHttpUrl(job.url);
+                  return (
                   <Card
                     key={job.id}
-                    className="border-border bg-card transition-all hover:neon-glow"
+                    className="discover-job-card border-border bg-card transition-all hover:neon-glow"
                   >
                     <CardContent className="p-5">
                       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
@@ -718,9 +723,9 @@ export default function DiscoverPage() {
                             <ThumbsDown className="h-3.5 w-3.5" />
                             Pass
                           </Button>
-                          {job.url && (
+                          {safeJobUrl && (
                             <a
-                              href={job.url}
+                              href={safeJobUrl}
                               target="_blank"
                               rel="noopener noreferrer"
                               className="inline-flex h-8 items-center gap-1 px-2 text-xs font-medium text-primary hover:underline"
@@ -744,7 +749,8 @@ export default function DiscoverPage() {
                       </div>
                     </CardContent>
                   </Card>
-                ))}
+                  );
+                })}
               </div>
             )}
           </div>

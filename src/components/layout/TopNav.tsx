@@ -55,31 +55,70 @@ export function TopNav() {
     window.addEventListener("cv-spruce-sync-error", onError);
     return () => window.removeEventListener("cv-spruce-sync-error", onError);
   }, []);
-  const [isDark, setIsDark] = useState(() => {
-    if (typeof window === "undefined") return false;
-    return (
-      document.documentElement.classList.contains("dark") ||
-      localStorage.getItem("cv-spruce-theme") === "dark"
-    );
+  const getSystemDark = () =>
+    typeof window !== "undefined" &&
+    typeof window.matchMedia === "function" &&
+    window.matchMedia("(prefers-color-scheme: dark)").matches;
+
+  const [themeOverride, setThemeOverride] = useState<"light" | "dark" | null>(() => {
+    if (typeof window === "undefined") return null;
+    const stored = localStorage.getItem("cv-spruce-theme");
+    return stored === "dark" || stored === "light" ? stored : null;
   });
+  const [systemDark, setSystemDark] = useState(getSystemDark);
+  const isDark = themeOverride ? themeOverride === "dark" : systemDark;
+
+  useEffect(() => {
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return;
+    const mql = window.matchMedia("(prefers-color-scheme: dark)");
+    const onSystemChange = (e: MediaQueryListEvent) => setSystemDark(e.matches);
+    const onStorage = (e: StorageEvent) => {
+      if (e.key !== "cv-spruce-theme") return;
+      setThemeOverride(e.newValue === "dark" || e.newValue === "light" ? e.newValue : null);
+    };
+    mql.addEventListener("change", onSystemChange);
+    window.addEventListener("storage", onStorage);
+    return () => {
+      mql.removeEventListener("change", onSystemChange);
+      window.removeEventListener("storage", onStorage);
+    };
+  }, []);
 
   useEffect(() => {
     const themeMeta = document.querySelector('meta[name="theme-color"]');
-    if (isDark) {
-      document.documentElement.classList.add("dark");
-      localStorage.setItem("cv-spruce-theme", "dark");
-      themeMeta?.setAttribute("content", "#212900");
-    } else {
-      document.documentElement.classList.remove("dark");
-      localStorage.setItem("cv-spruce-theme", "light");
-      themeMeta?.setAttribute("content", "#CCFF00");
+    let colorSchemeMeta = document.querySelector('meta[name="color-scheme"]');
+    if (!colorSchemeMeta && document.head) {
+      colorSchemeMeta = document.createElement("meta");
+      colorSchemeMeta.setAttribute("name", "color-scheme");
+      document.head.appendChild(colorSchemeMeta);
     }
-  }, [isDark]);
+
+    document.documentElement.classList.toggle("dark", isDark);
+    themeMeta?.setAttribute("content", isDark ? "#212900" : "#CCFF00");
+    colorSchemeMeta?.setAttribute("content", themeOverride ?? "light dark");
+
+    if (themeOverride) {
+      localStorage.setItem("cv-spruce-theme", themeOverride);
+    } else {
+      localStorage.removeItem("cv-spruce-theme");
+    }
+  }, [isDark, themeOverride]);
+
+  const handleToggleTheme = () => {
+    const nextDark = !isDark;
+    setThemeOverride(nextDark === systemDark ? null : nextDark ? "dark" : "light");
+  };
 
   return (
     <>
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-md focus:bg-primary focus:px-3 focus:py-2 focus:text-xs focus:font-semibold focus:text-primary-foreground focus:shadow-lg"
+      >
+        Skip to main content
+      </a>
       <nav
-        aria-label="Primary navigation"
+        aria-label="Primary"
         className="sticky top-0 z-40 w-full overflow-x-hidden border-b border-border/80 bg-background/85 backdrop-blur-md print:hidden"
       >
         <div className="container mx-auto flex h-14 max-w-6xl items-center justify-between gap-1.5 px-2.5 sm:gap-3 sm:px-4">
@@ -162,7 +201,7 @@ export function TopNav() {
             <Button
               variant="ghost"
               size="icon"
-              onClick={() => setIsDark((prev) => !prev)}
+              onClick={handleToggleTheme}
               aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
               className="h-7 w-7 sm:h-9 sm:w-9 rounded-full"
             >

@@ -92,8 +92,8 @@ export default {
           to: { height: "0" },
         },
         "pulse-neon": {
-          "0%, 100%": { boxShadow: "0 0 20px hsl(var(--neon-glow) / 0.3)" },
-          "50%": { boxShadow: "0 0 40px hsl(var(--neon-glow) / 0.6)" },
+          "0%, 100%": { opacity: "0.75" },
+          "50%": { opacity: "1" },
         },
       },
       animation: {

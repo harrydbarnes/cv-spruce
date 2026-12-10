@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect, useMemo, useRef } from "react";
+import { useState, useCallback, useEffect, useMemo, useRef, lazy, Suspense } from "react";
 import { Link } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { AlertCircle, UserCircle2 } from "lucide-react";
@@ -22,7 +22,7 @@ import TailorSection from "@/components/cv-optimiser/TailorSection";
 import GenerateButton from "@/components/cv-optimiser/GenerateButton";
 import Footer from "@/components/Footer";
 import ModelSelector from "@/components/cv-optimiser/ModelSelector";
-import BatchTailor from "@/components/cv-optimiser/BatchTailor";
+const BatchTailor = lazy(() => import("@/components/cv-optimiser/BatchTailor"));
 import {
   callGeminiApi,
   type TailorStyle,
@@ -151,7 +151,7 @@ const Index = () => {
 
   useEffect(() => {
     if (saveCV && savedCVs.length > 0 && !cvText && !currentFileName) {
-      const sorted = [...savedCVs].sort((a, b) => b.date - a.date);
+      const sorted = savedCVs.toSorted((a, b) => b.date - a.date);
       const last = sorted[0];
       setCvText(last.content);
       setCurrentFileName(last.name);
@@ -308,7 +308,7 @@ const Index = () => {
     <div className="min-h-screen bg-background">
       <Header selectedModel={selectedModel} selectedModelId={selectedModelId} />
 
-      <main className="container mx-auto max-w-3xl px-4 pb-20 lg:max-w-5xl">
+      <main id="main-content" className="container mx-auto max-w-3xl px-4 pb-20 lg:max-w-5xl">
         {showGettingStarted && <section aria-label="Getting started" className="mb-6 rounded-2xl border bg-card p-5 space-y-3">
           <div className="flex items-start justify-between gap-3"><div><h2 className="font-semibold">Start wherever you are</h2><p className="text-sm text-muted-foreground">Build your profile, explore roles or tailor an application. You can skip any step.</p></div><button className="text-xs underline" type="button" onClick={() => { localStorage.setItem("cv-spruce-hide-start", "true"); setShowGettingStarted(false); }}>Dismiss</button></div>
           <div className="flex flex-wrap gap-2"><Button asChild size="sm" variant="outline"><Link to="/profile">1. Add your CV or profile</Link></Button><Button asChild size="sm" variant="outline"><Link to="/profile?nextMove=1">2. Explore job ideas</Link></Button><Button asChild size="sm" variant="outline"><Link to="/discover">3. Find jobs</Link></Button><Button asChild size="sm" variant="outline"><Link to="/board">4. Track applications</Link></Button></div>
@@ -339,9 +339,9 @@ const Index = () => {
             provider={selectedModel}
           />
 
-          <div className="flex flex-wrap gap-2" aria-label="Tailoring mode">
-            <Button type="button" variant={!batchMode ? "default" : "outline"} onClick={() => setBatchMode(false)}>One job</Button>
-            <Button type="button" variant={batchMode ? "default" : "outline"} onClick={() => setBatchMode(true)}>Multiple jobs</Button>
+          <div role="group" aria-label="Tailoring mode" className="flex flex-wrap gap-2">
+            <Button type="button" aria-pressed={!batchMode} variant={!batchMode ? "default" : "outline"} onClick={() => setBatchMode(false)}>One job</Button>
+            <Button type="button" aria-pressed={batchMode} variant={batchMode ? "default" : "outline"} onClick={() => setBatchMode(true)}>Multiple jobs</Button>
           </div>
 
           <div className={batchMode ? "grid gap-6" : "grid gap-6 lg:grid-cols-2 lg:items-start"}>
@@ -402,26 +402,30 @@ const Index = () => {
             setApiWorkload={setApiWorkload}
           />
 
-          <div hidden={!batchMode}><BatchTailor
-            apiKey={currentApi.apiKey}
-            provider={selectedModel}
-            modelId={selectedModelId}
-            thinkingLevel={thinkingLevel}
-            cvText={cvText}
-            generate={(spec) => apiCallers[selectedModel](currentApi.apiKey, cvText, spec, keywords, styles, coverLetterStyle, apiWorkload, selectedModelId, thinkingLevel)}
-            save={async (job, result, groupLabel) => {
-              await createApplication({
-                company: job.company.trim() || "Target Company",
-                roleTitle: job.title.trim() || "Target Role",
-                jobUrl: job.url.trim() || undefined, jobSpecText: job.text, status: "drafting",
-                matchPercentage: result.match_percentage, matchingHighlights: result.matching_highlights, missingSkills: result.missing_skills,
-                tailoredCv: result.tailored_cv, coverLetter: result.cover_letter ?? "", interviewQna: result.interview_qna ?? [], industryUpdates: result.industry_updates ?? [],
-                notes: [job.postedDate && `Posted: ${job.postedDate}`, job.closingDate && `Closing: ${job.closingDate}`].filter(Boolean).join("\n"),
-                cvVersions: [{ id: crypto.randomUUID(), label: groupLabel, tailoredCv: result.tailored_cv, coverLetter: result.cover_letter ?? "", createdAt: new Date().toISOString() }],
-              });
-              toast({ title: "Saved to Application Board", description: "Your job and tailored results have been saved." });
-            }}
-          /></div>
+          {batchMode && (
+            <Suspense fallback={<p className="text-sm text-muted-foreground">Loading multi-job workspace...</p>}>
+              <BatchTailor
+                apiKey={currentApi.apiKey}
+                provider={selectedModel}
+                modelId={selectedModelId}
+                thinkingLevel={thinkingLevel}
+                cvText={cvText}
+                generate={(spec) => apiCallers[selectedModel](currentApi.apiKey, cvText, spec, keywords, styles, coverLetterStyle, apiWorkload, selectedModelId, thinkingLevel)}
+                save={async (job, result, groupLabel) => {
+                  await createApplication({
+                    company: job.company.trim() || "Target Company",
+                    roleTitle: job.title.trim() || "Target Role",
+                    jobUrl: job.url.trim() || undefined, jobSpecText: job.text, status: "drafting",
+                    matchPercentage: result.match_percentage, matchingHighlights: result.matching_highlights, missingSkills: result.missing_skills,
+                    tailoredCv: result.tailored_cv, coverLetter: result.cover_letter ?? "", interviewQna: result.interview_qna ?? [], industryUpdates: result.industry_updates ?? [],
+                    notes: [job.postedDate && `Posted: ${job.postedDate}`, job.closingDate && `Closing: ${job.closingDate}`].filter(Boolean).join("\n"),
+                    cvVersions: [{ id: crypto.randomUUID(), label: groupLabel, tailoredCv: result.tailored_cv, coverLetter: result.cover_letter ?? "", createdAt: new Date().toISOString() }],
+                  });
+                  toast({ title: "Saved to Application Board", description: "Your job and tailored results have been saved." });
+                }}
+              />
+            </Suspense>
+          )}
 
           {/* Error banner */}
           <AnimatePresence>

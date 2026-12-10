@@ -11,6 +11,18 @@
 
 @layer base {
   :root {
+    color-scheme: light dark;
+    accent-color: hsl(var(--primary));
+    scrollbar-color: hsl(var(--border)) transparent;
+
+    &:has(> head > meta[name="color-scheme"][content="dark"]) {
+      color-scheme: dark;
+    }
+
+    &:has(> head > meta[name="color-scheme"][content="light"]) {
+      color-scheme: light;
+    }
+
     --background: 72 100% 50%;
     --foreground: 72 100% 8%;
 
@@ -75,20 +87,20 @@
     --primary: 72 100% 50%;
     --primary-foreground: 72 100% 8%;
 
-    --secondary: 72 100% 25%;
+    --secondary: 72 100% 20%;
     --secondary-foreground: 72 100% 50%;
 
     --muted: 72 100% 17%;
-    --muted-foreground: 72 100% 33%;
+    --muted-foreground: 72 100% 45%;
 
     --accent: 72 100% 33%;
     --accent-foreground: 72 100% 8%;
 
-    --destructive: 0 62% 30%;
-    --destructive-foreground: 0 0% 100%;
+    --destructive: 0 86% 74%;
+    --destructive-foreground: 0 0% 8%;
 
-    --border: 72 100% 25%;
-    --input: 72 100% 25%;
+    --border: 72 100% 35%;
+    --input: 72 100% 35%;
     --ring: 72 100% 50%;
 
     --sidebar-background: 72 100% 8%;
@@ -157,5 +169,18 @@
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
     background-clip: text;
+  }
+
+  @media (forced-colors: active) {
+    .gradient-neon-text {
+      background: none;
+      -webkit-text-fill-color: currentColor;
+      color: CanvasText;
+    }
+  }
+
+  .discover-job-card {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 220px;
   }
 }

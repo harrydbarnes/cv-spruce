@@ -3,6 +3,7 @@ import { motion } from "framer-motion";
 import { Copy, Check, Eye, EyeOff } from "lucide-react";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { useToast } from "@/hooks/use-toast";
 import * as Diff from "diff";
 
 interface OutputCardProps {
@@ -18,22 +19,22 @@ interface OutputCardProps {
 const OutputCard = ({ title, icon, content, copyText, index, originalText }: OutputCardProps) => {
   const [copied, setCopied] = useState(false);
   const [showDiff, setShowDiff] = useState(false);
+  const { toast } = useToast();
 
   const handleCopy = async () => {
     try {
+      if (!navigator.clipboard?.writeText) {
+        throw new Error("Clipboard API unavailable");
+      }
       await navigator.clipboard.writeText(copyText);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      // Fallback for older browsers
-      const textarea = document.createElement("textarea");
-      textarea.value = copyText;
-      document.body.appendChild(textarea);
-      textarea.select();
-      document.execCommand("copy");
-      document.body.removeChild(textarea);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
+      toast({
+        title: "Copy failed",
+        description: "Clipboard access was blocked. Please select and copy the text manually.",
+        variant: "destructive",
+      });
     }
   };
 

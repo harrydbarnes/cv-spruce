@@ -53,3 +53,22 @@ export function validateAiResponse(parsed: any, apiWorkload: ApiWorkload): AiRes
 
   return parsed as AiResponse;
 }
+
+/**
+ * Validates that a user- or feed-supplied URL uses an http(s) scheme before
+ * rendering it into an anchor href. Returns the normalized URL string or null.
+ */
+export function getSafeHttpUrl(rawUrl?: string | null): string | null {
+  if (!rawUrl) return null;
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return null;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+      return null;
+    }
+    return parsed.toString();
+  } catch {
+    return null;
+  }
+}

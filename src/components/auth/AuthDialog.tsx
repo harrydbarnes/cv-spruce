@@ -135,6 +135,8 @@ export function AuthDialog({ open, onOpenChange }: AuthDialogProps) {
                     <Input
                       id="signin-email"
                       type="email"
+                      autoComplete="username"
+                      spellCheck={false}
                       required
                       placeholder="you@example.com"
                       className="pl-9"
@@ -150,6 +152,7 @@ export function AuthDialog({ open, onOpenChange }: AuthDialogProps) {
                     <Input
                       id="signin-password"
                       type="password"
+                      autoComplete="current-password"
                       required
                       placeholder="••••••••"
                       className="pl-9"
@@ -174,6 +177,7 @@ export function AuthDialog({ open, onOpenChange }: AuthDialogProps) {
                     <Input
                       id="signup-name"
                       type="text"
+                      autoComplete="name"
                       placeholder="Alex Mercer"
                       className="pl-9"
                       value={fullName}
@@ -188,6 +192,8 @@ export function AuthDialog({ open, onOpenChange }: AuthDialogProps) {
                     <Input
                       id="signup-email"
                       type="email"
+                      autoComplete="username"
+                      spellCheck={false}
                       required
                       placeholder="you@example.com"
                       className="pl-9"
@@ -203,6 +209,7 @@ export function AuthDialog({ open, onOpenChange }: AuthDialogProps) {
                     <Input
                       id="signup-password"
                       type="password"
+                      autoComplete="new-password"
                       required
                       minLength={6}
                       placeholder="At least 6 characters"
@@ -226,6 +233,8 @@ export function AuthDialog({ open, onOpenChange }: AuthDialogProps) {
                   <Input
                     id="magic-email"
                     type="email"
+                    autoComplete="username"
+                    spellCheck={false}
                     required
                     placeholder="you@example.com"
                     value={email}
@@ -240,13 +249,13 @@ export function AuthDialog({ open, onOpenChange }: AuthDialogProps) {
             </TabsContent>
 
             {errorMessage && (
-              <p className="mt-3 rounded-lg border border-destructive/40 bg-destructive/10 p-2.5 text-xs text-destructive">
+              <p role="alert" className="mt-3 rounded-lg border border-destructive/40 bg-destructive/10 p-2.5 text-xs text-destructive">
                 {errorMessage}
               </p>
             )}
 
             {statusMessage && (
-              <p className="mt-3 flex items-center gap-2 rounded-lg border border-primary/30 bg-primary/10 p-2.5 text-xs text-foreground">
+              <p role="status" className="mt-3 flex items-center gap-2 rounded-lg border border-primary/30 bg-primary/10 p-2.5 text-xs text-foreground">
                 <CheckCircle2 className="h-4 w-4 shrink-0 text-primary" />
                 {statusMessage}
               </p>

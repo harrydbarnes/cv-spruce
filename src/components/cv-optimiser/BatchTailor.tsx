@@ -4,6 +4,17 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { DraftSyncBanner } from "@/components/DraftSyncBanner";
 import ResultsDisplay from "./ResultsDisplay";
 import { extractTextFromFile, extractTextFromUrl } from "@/lib/extract-text";
@@ -232,7 +243,35 @@ export default function BatchTailor({ apiKey, provider, modelId, thinkingLevel, 
           <div className="flex flex-wrap gap-1">{dateFlags(job).map(flag => <span key={flag} className="rounded-full border border-primary/30 px-2 py-1 text-xs font-medium">{flag}</span>)}</div>
         </div>
       ))}
-      <div className="flex flex-wrap gap-2"><Button variant="outline" disabled={!!busy || jobs.length >= 5} onClick={() => setBatch(current => ({ ...current, jobs: [...current.jobs, emptyJob()], groups: [], results: {}, saved: [] }))}><Plus className="mr-2 h-4 w-4" />Add another job</Button><Button variant="outline" disabled={!!busy} onClick={() => { if (window.confirm("Clear this batch and its saved results from this device?")) { setBatch({ jobs: [emptyJob(), emptyJob()], groups: [], results: {}, saved: [] }); setSelected(""); } }}>Start a new batch</Button><Button disabled={!!busy} onClick={analyse}>{busy === "analyse" && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Analyse and suggest CVs</Button></div>
+      <div className="flex flex-wrap gap-2">
+        <Button type="button" variant="outline" disabled={!!busy || jobs.length >= 5} onClick={() => setBatch(current => ({ ...current, jobs: [...current.jobs, emptyJob()], groups: [], results: {}, saved: [] }))}><Plus className="mr-2 h-4 w-4" />Add another job</Button>
+        <AlertDialog>
+          <AlertDialogTrigger asChild>
+            <Button type="button" variant="outline" disabled={!!busy}>Start a new batch</Button>
+          </AlertDialogTrigger>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Start a new batch?</AlertDialogTitle>
+              <AlertDialogDescription>
+                Clear this batch and its saved results from this device? This action cannot be undone.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Cancel</AlertDialogCancel>
+              <AlertDialogAction
+                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                onClick={() => {
+                  setBatch({ jobs: [emptyJob(), emptyJob()], groups: [], results: {}, saved: [] });
+                  setSelected("");
+                }}
+              >
+                Clear Batch
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+        <Button type="button" disabled={!!busy} onClick={analyse}>{busy === "analyse" && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Analyse and suggest CVs</Button>
+      </div>
       {error && <p role="alert" className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{error}</p>}
       {groups.length > 0 && <div className="space-y-4 rounded-xl border p-4"><div><h3 className="font-semibold">Review your CV groups</h3><p className="text-sm text-muted-foreground">Check the suggested dates against the listings. Move jobs between groups or give one its own CV.</p></div>
         {usedGroups.map(g => <div key={g.id} className="rounded-lg bg-background/50 p-3"><strong>{g.label}</strong><p className="text-sm text-muted-foreground">{g.reason}</p></div>)}

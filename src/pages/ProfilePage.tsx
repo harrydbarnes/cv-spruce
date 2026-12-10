@@ -187,7 +187,7 @@ export default function ProfilePage() {
 
   return (
     <div className="min-h-screen bg-background">
-      <main className="container mx-auto max-w-4xl space-y-6 px-4 py-8 pb-20">
+      <main id="main-content" className="container mx-auto max-w-4xl space-y-6 px-4 py-8 pb-20">
         {/* Header + Save */}
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
@@ -210,7 +210,7 @@ export default function ProfilePage() {
           <Card className="border-border bg-card">
             <CardHeader className="pb-3">
               <div className="flex items-center justify-between">
-                <CardTitle className="text-base">Profile Strength</CardTitle>
+                <CardTitle as="h2" className="text-base">Profile Strength</CardTitle>
                 <span className="text-xl font-bold text-primary">{strength.score}%</span>
               </div>
               <Progress value={strength.score} className="h-2.5" />
@@ -228,7 +228,7 @@ export default function ProfilePage() {
 
           <Card className="border-border bg-card">
             <CardHeader className="pb-3">
-              <CardTitle className="flex items-center gap-2 text-base">
+              <CardTitle as="h2" className="flex items-center gap-2 text-base">
                 <Upload className="h-4 w-4 text-primary" />
                 Import from Existing CV
               </CardTitle>
@@ -252,8 +252,9 @@ export default function ProfilePage() {
                   type="file"
                   accept=".pdf,.docx,.txt"
                   onChange={handleImportCvFile}
-                  className="hidden"
+                  className="sr-only"
                   disabled={importing}
+                  aria-label="Upload existing CV file"
                 />
                 <Button type="button" variant="outline" className="w-full gap-2" asChild>
                   <span>
@@ -277,7 +278,7 @@ export default function ProfilePage() {
 
         <Card className="border-border bg-card">
           <CardHeader className="flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div><CardTitle className="flex items-center gap-2 text-lg"><Sparkles className="h-5 w-5 text-primary" />Find my next move</CardTitle><CardDescription>Not sure which job titles to search for? Tell Bruce about your work, what you enjoy and what you want to change.</CardDescription></div>
+            <div><CardTitle as="h2" className="flex items-center gap-2 text-lg"><Sparkles className="h-5 w-5 text-primary" />Find my next move</CardTitle><CardDescription>Not sure which job titles to search for? Tell Bruce about your work, what you enjoy and what you want to change.</CardDescription></div>
             <Button type="button" variant="outline" onClick={() => setNextMoveOpen(true)}>Explore job ideas</Button>
           </CardHeader>
         </Card>
@@ -286,7 +287,7 @@ export default function ProfilePage() {
         <Card className="border-border bg-card">
           <CardHeader className="flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
-              <CardTitle className="flex items-center gap-2 text-lg">
+              <CardTitle as="h2" className="flex items-center gap-2 text-lg">
                 <Brain className="h-5 w-5 text-primary" />
                 Bruce&apos;s Career Brief &amp; Preferences
               </CardTitle>
@@ -389,14 +390,20 @@ export default function ProfilePage() {
 
             {/* Target Roles */}
             <div className="space-y-2">
-              <Label>Target Roles</Label>
+              <Label htmlFor="target-role-input">Target Roles</Label>
               <div className="flex gap-2">
                 <Input
+                  id="target-role-input"
                   placeholder="Add roles (comma-separated, e.g. Staff Engineer, Frontend Lead)"
                   value={targetRoleInput}
                   onChange={(e) => setTargetRoleInput(e.target.value)}
                   onKeyDown={(e) => {
-                    if (e.key === "Enter" && targetRoleInput.trim()) {
+                    if (
+                      e.key === "Enter" &&
+                      !e.nativeEvent.isComposing &&
+                      e.keyCode !== 229 &&
+                      targetRoleInput.trim()
+                    ) {
                       e.preventDefault();
                       setDraft({
                         ...draft,
@@ -459,9 +466,10 @@ export default function ProfilePage() {
             {/* Preferred Locations & Dealbreakers */}
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2">
-                <Label>Preferred Locations</Label>
+                <Label htmlFor="preferred-location-input">Preferred Locations</Label>
                 <div className="flex gap-2">
                   <Input
+                    id="preferred-location-input"
                     placeholder="London, UK Remote, Europe..."
                     value={locationInput}
                     onChange={(e) => setLocationInput(e.target.value)}
@@ -507,6 +515,7 @@ export default function ProfilePage() {
                             },
                           })
                         }
+                        aria-label={`Remove ${loc}`}
                       >
                         ×
                       </button>
@@ -516,9 +525,10 @@ export default function ProfilePage() {
               </div>
 
               <div className="space-y-2">
-                <Label>Dealbreakers</Label>
+                <Label htmlFor="dealbreaker-input">Dealbreakers</Label>
                 <div className="flex gap-2">
                   <Input
+                    id="dealbreaker-input"
                     placeholder="e.g. 5 days in-office, crypto, on-call"
                     value={dealbreakerInput}
                     onChange={(e) => setDealbreakerInput(e.target.value)}
@@ -562,6 +572,7 @@ export default function ProfilePage() {
                             },
                           })
                         }
+                        aria-label={`Remove ${db}`}
                       >
                         ×
                       </button>
@@ -595,6 +606,7 @@ export default function ProfilePage() {
                         type="button"
                         onClick={() => void removeFeedbackSignal(fb.id)}
                         className="ml-1 opacity-70 hover:opacity-100"
+                        aria-label={`Remove feedback for ${fb.jobTitle} at ${fb.company}`}
                       >
                         ×
                       </button>
@@ -609,13 +621,15 @@ export default function ProfilePage() {
         {/* Basics & Summary */}
         <Card className="border-border bg-card">
           <CardHeader>
-            <CardTitle className="text-lg">Basics &amp; Summary</CardTitle>
+            <CardTitle as="h2" className="text-lg">Basics &amp; Summary</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-1.5">
-                <Label>Full Name</Label>
+                <Label htmlFor="profile-full-name">Full Name</Label>
                 <Input
+                  id="profile-full-name"
+                  autoComplete="name"
                   value={draft.basics.fullName}
                   onChange={(e) =>
                     setDraft({ ...draft, basics: { ...draft.basics, fullName: e.target.value } })
@@ -625,8 +639,9 @@ export default function ProfilePage() {
                 />
               </div>
               <div className="space-y-1.5">
-                <Label>Headline</Label>
+                <Label htmlFor="profile-headline">Headline</Label>
                 <Input
+                  id="profile-headline"
                   value={draft.basics.headline}
                   onChange={(e) =>
                     setDraft({ ...draft, basics: { ...draft.basics, headline: e.target.value } })
@@ -636,8 +651,12 @@ export default function ProfilePage() {
                 />
               </div>
               <div className="space-y-1.5">
-                <Label>Email</Label>
+                <Label htmlFor="profile-email">Email</Label>
                 <Input
+                  id="profile-email"
+                  type="email"
+                  autoComplete="email"
+                  spellCheck={false}
                   value={draft.basics.email}
                   onChange={(e) =>
                     setDraft({ ...draft, basics: { ...draft.basics, email: e.target.value } })
@@ -647,8 +666,9 @@ export default function ProfilePage() {
                 />
               </div>
               <div className="space-y-1.5">
-                <Label>Location</Label>
+                <Label htmlFor="profile-location">Location</Label>
                 <Input
+                  id="profile-location"
                   value={draft.basics.location}
                   onChange={(e) =>
                     setDraft({ ...draft, basics: { ...draft.basics, location: e.target.value } })
@@ -658,8 +678,10 @@ export default function ProfilePage() {
                 />
               </div>
               <div className="space-y-1.5">
-                <Label>LinkedIn URL</Label>
+                <Label htmlFor="profile-linkedin">LinkedIn URL</Label>
                 <Input
+                  id="profile-linkedin"
+                  type="url"
                   value={draft.basics.linkedinUrl}
                   onChange={(e) =>
                     setDraft({ ...draft, basics: { ...draft.basics, linkedinUrl: e.target.value } })
@@ -669,8 +691,10 @@ export default function ProfilePage() {
                 />
               </div>
               <div className="space-y-1.5">
-                <Label>GitHub / Portfolio URL</Label>
+                <Label htmlFor="profile-github">GitHub / Portfolio URL</Label>
                 <Input
+                  id="profile-github"
+                  type="url"
                   value={draft.basics.githubUrl}
                   onChange={(e) =>
                     setDraft({ ...draft, basics: { ...draft.basics, githubUrl: e.target.value } })
@@ -682,8 +706,9 @@ export default function ProfilePage() {
             </div>
 
             <div className="space-y-1.5">
-              <Label>Professional Summary</Label>
+              <Label htmlFor="profile-summary">Professional Summary</Label>
               <Textarea
+                id="profile-summary"
                 rows={3}
                 value={draft.summary}
                 onChange={(e) => setDraft({ ...draft, summary: e.target.value })}
@@ -697,7 +722,7 @@ export default function ProfilePage() {
         {/* Skills */}
         <Card className="border-border bg-card">
           <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-lg">
+            <CardTitle as="h2" className="flex items-center gap-2 text-lg">
               <Code2 className="h-5 w-5 text-primary" />
               Verified Skills
             </CardTitle>
@@ -705,11 +730,17 @@ export default function ProfilePage() {
           <CardContent className="space-y-3">
             <div className="flex gap-2">
               <Input
+                aria-label="Add verified skills"
                 placeholder="Add skills (comma-separated, e.g. TypeScript, React, PostgreSQL, AWS)"
                 value={skillInput}
                 onChange={(e) => setSkillInput(e.target.value)}
                 onKeyDown={(e) => {
-                  if (e.key === "Enter" && skillInput.trim()) {
+                  if (
+                    e.key === "Enter" &&
+                    !e.nativeEvent.isComposing &&
+                    e.keyCode !== 229 &&
+                    skillInput.trim()
+                  ) {
                     e.preventDefault();
                     setDraft({
                       ...draft,
@@ -744,6 +775,7 @@ export default function ProfilePage() {
                     onClick={() =>
                       setDraft({ ...draft, skills: draft.skills.filter((s) => s !== skill) })
                     }
+                    aria-label={`Remove ${skill}`}
                   >
                     ×
                   </button>
@@ -756,7 +788,7 @@ export default function ProfilePage() {
         {/* Experience */}
         <Card className="border-border bg-card">
           <CardHeader className="flex-row items-center justify-between space-y-0">
-            <CardTitle className="flex items-center gap-2 text-lg">
+            <CardTitle as="h2" className="flex items-center gap-2 text-lg">
               <Briefcase className="h-5 w-5 text-primary" />
               Work Experience
             </CardTitle>
@@ -787,6 +819,7 @@ export default function ProfilePage() {
                           experience: draft.experience.filter((e) => e.id !== exp.id),
                         })
                       }
+                      aria-label={`Remove role ${exp.role || idx + 1}`}
                       className="h-7 text-destructive"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
@@ -872,7 +905,7 @@ export default function ProfilePage() {
         {/* Education */}
         <Card className="border-border bg-card">
           <CardHeader className="flex-row items-center justify-between space-y-0">
-            <CardTitle className="flex items-center gap-2 text-lg">
+            <CardTitle as="h2" className="flex items-center gap-2 text-lg">
               <GraduationCap className="h-5 w-5 text-primary" />
               Education
             </CardTitle>
@@ -943,6 +976,7 @@ export default function ProfilePage() {
                         education: draft.education.filter((i) => i.id !== edu.id),
                       })
                     }
+                    aria-label={`Remove education ${edu.institution || "entry"}`}
                     className="text-destructive"
                   >
                     <Trash2 className="h-4 w-4" />
@@ -956,7 +990,7 @@ export default function ProfilePage() {
         {/* Workspace JSON Backup & Restore (Guest Mode Safety Net) */}
         <Card className="border-border bg-card">
           <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-lg">
+            <CardTitle as="h2" className="flex items-center gap-2 text-lg">
               <HardDrive className="h-5 w-5 text-primary" />
               Workspace Backup &amp; Portability
             </CardTitle>
@@ -985,8 +1019,9 @@ export default function ProfilePage() {
               <input
                 type="file"
                 accept="application/json,.json"
-                className="hidden"
+                className="sr-only"
                 disabled={Boolean(user)}
+                aria-label="Import workspace JSON backup"
                 onChange={async (e) => {
                   const file = e.target.files?.[0];
                   e.target.value = "";

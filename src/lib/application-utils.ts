@@ -163,7 +163,12 @@ export function downloadMarkdownFile(filename: string, content: string) {
  */
 export function markdownToPrintHtml(md: string): string {
   const escape = (s: string) =>
-    s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    s
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
 
   const lines = md.split(/\r?\n/);
   const out: string[] = [];
@@ -541,8 +546,9 @@ export function printCleanDocument(
 </head>
 <body>
   ${bodyHtml}
-  <script>window.onload = function() { window.print(); };</script>
 </body>
 </html>`);
   win.document.close();
+  win.focus();
+  win.print();
 }

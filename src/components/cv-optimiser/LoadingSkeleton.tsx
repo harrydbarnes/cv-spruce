@@ -23,7 +23,13 @@ const LoadingSkeleton = () => {
   } as React.CSSProperties;
 
   return (
-    <div className="space-y-6" style={skeletonStyles}>
+    <div
+      className="space-y-6"
+      style={skeletonStyles}
+      role="status"
+      aria-busy="true"
+      aria-label="Generating tailored results"
+    >
       {sections.map((section, i) => (
         <motion.div
           key={i}
@@ -38,10 +44,10 @@ const LoadingSkeleton = () => {
               <span className="font-semibold text-foreground">{section.title}</span>
             </div>
             <div className="flex gap-4">
-              <div role="status" className="skeleton box" />
-              <div className="flex-1 space-y-3 py-1">
-                <div role="status" className="skeleton line" style={{ width: "75%" }} />
-                <div role="status" className="skeleton line" style={{ width: "50%" }} />
+              <div className="skeleton box" aria-hidden="true" />
+              <div className="flex-1 space-y-3 py-1" aria-hidden="true">
+                <div className="skeleton line" style={{ width: "75%" }} />
+                <div className="skeleton line" style={{ width: "50%" }} />
               </div>
             </div>
           </div>

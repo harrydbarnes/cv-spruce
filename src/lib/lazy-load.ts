@@ -16,6 +16,7 @@ export const loadScript = (
     script.src = src;
     if (integrity) script.integrity = integrity;
     script.crossOrigin = crossorigin;
+    script.referrerPolicy = "no-referrer";
 
     script.onload = () => {
       loadedScripts.add(src);

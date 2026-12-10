@@ -1,4 +1,4 @@
-import { memo } from "react";
+import { memo, useId } from "react";
 import { Loader2, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -14,6 +14,7 @@ interface GenerateButtonProps {
 }
 
 const GenerateButton = ({ loading, missingRequirements, onGenerate }: GenerateButtonProps) => {
+  const hintId = useId();
   const isDisabled = missingRequirements.length > 0 || loading;
   const showPopover = missingRequirements.length > 0 && !loading;
 
@@ -21,6 +22,7 @@ const GenerateButton = ({ loading, missingRequirements, onGenerate }: GenerateBu
     <Button
       onClick={onGenerate}
       disabled={isDisabled}
+      aria-describedby={showPopover ? hintId : undefined}
       size="lg"
       className="w-full gap-2 text-base font-semibold bg-hero-500 text-hero-800 transition-all duration-300 hover:bg-hero-600 disabled:opacity-50 disabled:pointer-events-none"
     >
@@ -40,14 +42,19 @@ const GenerateButton = ({ loading, missingRequirements, onGenerate }: GenerateBu
 
   if (showPopover) {
     return (
-      <Popover>
-        <PopoverTrigger asChild>
-          <div className="w-full cursor-not-allowed">{button}</div>
-        </PopoverTrigger>
-        <PopoverContent className="bg-destructive-tooltip border-destructive-tooltip text-white w-auto max-w-[calc(100vw-2rem)] p-2 shadow-none break-words">
-          <p>Please provide: {missingRequirements.join(", ")}</p>
-        </PopoverContent>
-      </Popover>
+      <>
+        <Popover>
+          <PopoverTrigger asChild>
+            <div className="w-full cursor-not-allowed">{button}</div>
+          </PopoverTrigger>
+          <PopoverContent className="bg-destructive-tooltip border-destructive-tooltip text-white w-auto max-w-[calc(100vw-2rem)] p-2 shadow-none break-words">
+            <p>Please provide: {missingRequirements.join(", ")}</p>
+          </PopoverContent>
+        </Popover>
+        <p id={hintId} className="sr-only">
+          Missing requirements: {missingRequirements.join(", ")}
+        </p>
+      </>
     );
   }
 

@@ -3,6 +3,14 @@ import type { ModelType, ThinkingLevel } from "./types";
 
 const OPENAI_URL = "https://api.openai.com/v1/chat/completions";
 const CLAUDE_URL = "https://api.anthropic.com/v1/messages";
+const DEFAULT_AI_TIMEOUT_MS = 90_000;
+
+export function getRequestTimeoutSignal(timeoutMs = DEFAULT_AI_TIMEOUT_MS): AbortSignal | undefined {
+  if (typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout === "function") {
+    return AbortSignal.timeout(timeoutMs);
+  }
+  return undefined;
+}
 
 export interface StructuredAiRequest {
   provider: ModelType;
@@ -56,6 +64,7 @@ export async function callStructuredAi<T>({
         "Content-Type": "application/json",
         "x-goog-api-key": apiKey,
       },
+      signal: getRequestTimeoutSignal(),
       body: JSON.stringify({
         system_instruction: { parts: [{ text: strictSystem }] },
         contents: [{ parts: [{ text: userPrompt }] }],
@@ -85,6 +94,7 @@ export async function callStructuredAi<T>({
         "Content-Type": "application/json",
         Authorization: `Bearer ${apiKey}`,
       },
+      signal: getRequestTimeoutSignal(),
       body: JSON.stringify({
         model: activeModel,
         reasoning_effort: resolvedThinking,
@@ -126,6 +136,7 @@ export async function callStructuredAi<T>({
       "content-type": "application/json",
       "anthropic-dangerously-allow-browser": "true",
     },
+    signal: getRequestTimeoutSignal(),
     body: JSON.stringify(claudeBody),
   });
 

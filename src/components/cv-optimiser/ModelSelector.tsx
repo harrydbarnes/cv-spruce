@@ -59,7 +59,11 @@ const ModelSelector = ({
     <div className="mb-6 space-y-3">
       {/* Level 1: Provider Pill Bar */}
       <div className="flex justify-center">
-        <div className="inline-flex items-center rounded-full border border-border bg-muted/30 p-1 shadow-sm">
+        <div
+          role="group"
+          aria-label="AI provider"
+          className="inline-flex items-center rounded-full border border-border bg-muted/30 p-1 shadow-sm"
+        >
           {providers.map((provider) => {
             const isSelected = selectedModel === provider.id;
             const Icon = provider.icon;
@@ -67,6 +71,7 @@ const ModelSelector = ({
               <button
                 key={provider.id}
                 type="button"
+                aria-pressed={isSelected}
                 onClick={() => onModelChange(provider.id)}
                 aria-label={`Select ${provider.label} model`}
                 className={cn(
@@ -100,6 +105,8 @@ const ModelSelector = ({
             <AnimatePresence mode="wait" initial={false}>
               <motion.div
                 key={selectedModel}
+                role="group"
+                aria-label="Model tier"
                 initial={{ opacity: 0, y: 4 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -4 }}
@@ -117,6 +124,7 @@ const ModelSelector = ({
                     <button
                       key={tier.id}
                       type="button"
+                      aria-pressed={active}
                       onClick={() => onModelIdChange(tier.id)}
                       title={tier.description}
                       className={cn(
@@ -172,13 +180,18 @@ const ModelSelector = ({
                 )}
               </div>
 
-              <div className="grid grid-cols-4 rounded-xl border border-border bg-card/60 p-1 sm:w-auto sm:min-w-[290px]">
+              <div
+                role="group"
+                aria-label="Thinking effort"
+                className="grid grid-cols-4 rounded-xl border border-border bg-card/60 p-1 sm:w-auto sm:min-w-[290px]"
+              >
                 {THINKING_OPTIONS.map((opt) => {
                   const active = thinkingLevel === opt.id;
                   return (
                     <button
                       key={opt.id}
                       type="button"
+                      aria-pressed={active}
                       onClick={() => onThinkingLevelChange(opt.id)}
                       className={cn(
                         "relative rounded-lg px-3 py-1.5 text-center text-xs font-semibold whitespace-nowrap transition-colors",

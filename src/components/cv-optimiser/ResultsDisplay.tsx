@@ -15,6 +15,7 @@ import {
   PDF_THEME_OPTIONS,
   type PdfTheme,
 } from "@/lib/application-utils";
+import { getSafeHttpUrl } from "@/lib/validation-utils";
 
 interface ResultsDisplayProps {
   data: GeminiResponse;
@@ -184,12 +185,14 @@ const ResultsDisplay = ({
           icon={<TrendingUp className="h-5 w-5" />}
           content={
             <ol className="list-decimal space-y-3 pl-5">
-              {data.industry_updates.map((item, i) => (
+              {data.industry_updates.map((item, i) => {
+                const safeSourceUrl = getSafeHttpUrl(item.source);
+                return (
                 <li key={i} className="text-card-foreground/80">
                   <span>{item.update}</span>
-                  {item.source && (
+                  {safeSourceUrl && (
                     <a
-href={item.source && (item.source.startsWith('http://') || item.source.startsWith('https://')) ? item.source : '#'}
+                      href={safeSourceUrl}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="ml-2 inline-flex items-center text-xs text-primary hover:underline gap-0.5"
@@ -198,7 +201,8 @@ href={item.source && (item.source.startsWith('http://') || item.source.startsWit
                     </a>
                   )}
                 </li>
-              ))}
+                );
+              })}
             </ol>
           }
           copyText={updatesCopyText}

@@ -1,10 +1,10 @@
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, MotionConfig, motion } from "framer-motion";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { TopNav } from "@/components/layout/TopNav";
 import Index from "./pages/Index";
@@ -24,16 +24,28 @@ const RouteFallback = () => (
   </div>
 );
 
+const getPageTitle = (pathname: string): string => {
+  if (pathname === "/") return "Quick Tailor | CV Spruce";
+  if (pathname.startsWith("/discover")) return "Discover Jobs | CV Spruce";
+  if (pathname.startsWith("/board")) return "Application Board | CV Spruce";
+  if (pathname.startsWith("/applications/")) return "Application Studio | CV Spruce";
+  if (pathname.startsWith("/profile")) return "Master Career Profile | CV Spruce";
+  return "Page Not Found | CV Spruce";
+};
+
 const AnimatedRoutes = () => {
   const location = useLocation();
 
+  useEffect(() => {
+    document.title = getPageTitle(location.pathname);
+  }, [location.pathname]);
+
   return (
-    <AnimatePresence mode="wait" initial={false}>
+    <AnimatePresence initial={false}>
       <motion.div
         key={location.pathname}
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
-        exit={{ opacity: 0, y: -6 }}
         transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
       >
         <Suspense fallback={<RouteFallback />}>
@@ -53,18 +65,20 @@ const AnimatedRoutes = () => {
 };
 
 const App = () => (
-  <QueryClientProvider client={queryClient}>
-    <AuthProvider>
-      <TooltipProvider>
-        <Toaster />
-        <Sonner />
-        <BrowserRouter basename={import.meta.env.BASE_URL}>
-          <TopNav />
-          <AnimatedRoutes />
-        </BrowserRouter>
-      </TooltipProvider>
-    </AuthProvider>
-  </QueryClientProvider>
+  <MotionConfig reducedMotion="user">
+    <QueryClientProvider client={queryClient}>
+      <AuthProvider>
+        <TooltipProvider>
+          <Toaster />
+          <Sonner />
+          <BrowserRouter basename={import.meta.env.BASE_URL}>
+            <TopNav />
+            <AnimatedRoutes />
+          </BrowserRouter>
+        </TooltipProvider>
+      </AuthProvider>
+    </QueryClientProvider>
+  </MotionConfig>
 );
 
 export default App;
