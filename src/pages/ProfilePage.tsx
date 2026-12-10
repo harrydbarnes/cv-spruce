@@ -35,6 +35,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { useAuth } from "@/contexts/AuthContext";
 import { useCareerProfile } from "@/hooks/use-career-profile";
 import { usePersistentApiKey } from "@/hooks/use-persistent-api-key";
 import { extractTextFromFile } from "@/lib/extract-text";
@@ -55,6 +56,7 @@ const csvToList = (val: string) =>
 
 export default function ProfilePage() {
   const { profile, saving, strength, updateProfile, removeFeedbackSignal } = useCareerProfile();
+  const { user } = useAuth();
   const { toast } = useToast();
   const {
     provider: importModel,
@@ -959,16 +961,16 @@ export default function ProfilePage() {
               Workspace Backup &amp; Portability
             </CardTitle>
             <CardDescription className="text-xs">
-              Export your local workspace, including your profile, applications, application question drafts and multiple-job drafts, as a JSON file. API keys are not included. Importing a backup replaces the included sections on this device.
+              Export your local workspace, including your profile, applications, application question drafts and multiple-job drafts, as a JSON file. API keys are not included. Importing a backup replaces the included sections on this device and is only available while signed out (guest mode), because signing in syncs from your cloud account.
             </CardDescription>
           </CardHeader>
-          <CardContent className="flex flex-wrap gap-3">
+          <CardContent className="flex flex-wrap items-center gap-3">
             <Button
               type="button"
               variant="outline"
               className="gap-2"
               onClick={() => {
-                const file = downloadWorkspaceBackup();
+                const file = downloadWorkspaceBackup(user?.id);
                 toast({
                   title: "Backup Exported",
                   description: `Saved ${file} to your downloads folder.`,
@@ -979,15 +981,20 @@ export default function ProfilePage() {
               Export Workspace JSON
             </Button>
 
-            <label>
+            <label className={user ? "cursor-not-allowed" : undefined}>
               <input
                 type="file"
                 accept="application/json,.json"
                 className="hidden"
+                disabled={Boolean(user)}
                 onChange={async (e) => {
                   const file = e.target.files?.[0];
                   e.target.value = "";
                   if (!file) return;
+                  if (user) {
+                    toast({ title: "Sign out before restoring", description: "Cloud data can overwrite a local restore. Sign out first and export a backup of your current workspace.", variant: "destructive" });
+                    return;
+                  }
                   try {
                     const text = await file.text();
                     const { restoredSections } = restoreWorkspaceBackup(text);
@@ -1005,13 +1012,18 @@ export default function ProfilePage() {
                   }
                 }}
               />
-              <Button type="button" variant="outline" className="gap-2" asChild>
+              <Button type="button" variant="outline" className="gap-2" disabled={Boolean(user)} asChild={!user}>
                 <span>
                   <Upload className="h-4 w-4" />
                   Import Workspace JSON
                 </span>
               </Button>
             </label>
+            {user && (
+              <p className="w-full text-xs text-muted-foreground">
+                Signed in as {user.email}. Sign out to restore a JSON backup into guest mode (note: signing back into an existing account will re-sync from the cloud).
+              </p>
+            )}
           </CardContent>
         </Card>
       </main>

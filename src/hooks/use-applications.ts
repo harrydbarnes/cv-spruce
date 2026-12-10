@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/lib/supabase";
 import type { ApplicationRecord, ApplicationStatus } from "@/lib/application-utils";
@@ -17,69 +17,129 @@ function loadLocalApps(): ApplicationRecord[] {
 
 export function useApplications() {
   const { user } = useAuth();
+  const userId = user?.id;
   const [applications, setApplications] = useState<ApplicationRecord[]>(() => loadLocalApps());
   const [loading, setLoading] = useState(false);
+  const applicationsRef = useRef(applications);
+  applicationsRef.current = applications;
+  const pendingWrites = useRef<Record<string, Promise<void>>>({});
+  const dirtyIdsRef = useRef<Set<string>>(new Set());
+  const deletedIdsRef = useRef<Set<string>>(new Set());
+
+  const enqueueWrite = useCallback((id: string, task: () => Promise<void>) => {
+    const previous = pendingWrites.current[id] || Promise.resolve();
+    const write = previous.catch(() => {}).then(task);
+    pendingWrites.current[id] = write;
+    return write;
+  }, []);
 
   useEffect(() => {
-    localStorage.setItem(LOCAL_KEY, JSON.stringify(applications));
+    try {
+      localStorage.setItem(LOCAL_KEY, JSON.stringify(applications));
+    } catch {
+      // Ignore storage quota errors
+    }
   }, [applications]);
 
   useEffect(() => {
-    if (!user || !supabase) return;
+    if (!userId || !supabase) return;
     let active = true;
     setLoading(true);
+    dirtyIdsRef.current.clear();
+    deletedIdsRef.current.clear();
 
-    supabase
-      .from("applications")
-      .select("*")
-      .eq("user_id", user.id)
-      .order("updated_at", { ascending: false })
-      .then(({ data }) => {
+    void Promise.resolve(
+      supabase
+        .from("applications")
+        .select("*")
+        .eq("user_id", userId)
+        .order("updated_at", { ascending: false })
+    )
+      .then(({ data, error }) => {
         if (!active) return;
         setLoading(false);
-        if (data && data.length > 0) {
-          setApplications(
-            data.map((row) => ({
-              id: row.id,
-              jobId: row.job_id ?? undefined,
-              company: row.company,
-              roleTitle: row.role_title,
-              location: row.location ?? "",
-              salary: row.salary ?? undefined,
-              jobUrl: row.job_url ?? undefined,
-              jobSpecText: row.job_spec_text ?? "",
-              status: row.status as ApplicationStatus,
-              matchPercentage: row.match_percentage ?? undefined,
-              matchingHighlights: row.matching_highlights ?? [],
-              missingSkills: row.missing_skills ?? [],
-              tailoredCv: row.tailored_cv ?? "",
-              coverLetter: row.cover_letter ?? "",
-              interviewQna: Array.isArray(row.interview_qna) ? row.interview_qna : [],
-              industryUpdates: Array.isArray(row.industry_updates) ? row.industry_updates : [],
-              cvVersions: Array.isArray(row.cv_versions) ? row.cv_versions : [],
-              chatHistory: Array.isArray(row.chat_history) ? row.chat_history : [],
-              notes: row.notes ?? "",
-              appliedAt: row.applied_at ?? undefined,
-              nextFollowUpAt: row.next_follow_up_at ?? undefined,
-              createdAt: row.created_at,
-              updatedAt: row.updated_at,
-            }))
+        if (error) {
+          window.dispatchEvent(
+            new CustomEvent("cv-spruce-sync-error", {
+              detail: "Applications could not be loaded from the cloud. Local data is still available.",
+            })
           );
+          return;
         }
+        if (data && data.length > 0) {
+          const remoteApps: ApplicationRecord[] = data.map((row) => ({
+            id: row.id,
+            jobId: row.job_id ?? undefined,
+            company: row.company,
+            roleTitle: row.role_title,
+            location: row.location ?? "",
+            salary: row.salary ?? undefined,
+            jobUrl: row.job_url ?? undefined,
+            jobSpecText: row.job_spec_text ?? "",
+            status: row.status as ApplicationStatus,
+            matchPercentage: row.match_percentage ?? undefined,
+            matchingHighlights: row.matching_highlights ?? [],
+            missingSkills: row.missing_skills ?? [],
+            tailoredCv: row.tailored_cv ?? "",
+            coverLetter: row.cover_letter ?? "",
+            interviewQna: Array.isArray(row.interview_qna) ? row.interview_qna : [],
+            industryUpdates: Array.isArray(row.industry_updates) ? row.industry_updates : [],
+            cvVersions: Array.isArray(row.cv_versions) ? row.cv_versions : [],
+            chatHistory: Array.isArray(row.chat_history) ? row.chat_history : [],
+            notes: row.notes ?? "",
+            appliedAt: row.applied_at ?? undefined,
+            nextFollowUpAt: row.next_follow_up_at ?? undefined,
+            createdAt: row.created_at,
+            updatedAt: row.updated_at,
+          }));
+
+          // Preserve local mutations or deletions made while the cloud fetch was in flight.
+          const localById = new Map(applicationsRef.current.map((app) => [app.id, app]));
+          const merged: ApplicationRecord[] = [];
+          const seen = new Set<string>();
+
+          for (const localApp of applicationsRef.current) {
+            if (dirtyIdsRef.current.has(localApp.id) && !deletedIdsRef.current.has(localApp.id)) {
+              merged.push(localApp);
+              seen.add(localApp.id);
+            }
+          }
+
+          for (const remoteApp of remoteApps) {
+            if (deletedIdsRef.current.has(remoteApp.id) || seen.has(remoteApp.id)) continue;
+            const localApp = localById.get(remoteApp.id);
+            merged.push(
+              localApp && dirtyIdsRef.current.has(remoteApp.id) ? localApp : remoteApp
+            );
+            seen.add(remoteApp.id);
+          }
+
+          applicationsRef.current = merged;
+          setApplications(merged);
+        }
+      })
+      .catch(() => {
+        if (!active) return;
+        setLoading(false);
+        window.dispatchEvent(
+          new CustomEvent("cv-spruce-sync-error", {
+            detail: "Applications could not be loaded from the cloud. Local data is still available.",
+          })
+        );
       });
 
     return () => {
       active = false;
     };
-  }, [user]);
+  }, [userId]);
 
   const upsertToCloud = useCallback(
     async (app: ApplicationRecord) => {
-      if (!user || !supabase) return;
+      if (!userId || !supabase || deletedIdsRef.current.has(app.id)) return;
       const { error } = await supabase.from("applications").upsert(
         {
           id: app.id,
-          user_id: user.id,
+          user_id: userId,
           company: app.company,
           role_title: app.roleTitle,
           location: app.location,
@@ -102,9 +162,16 @@ export function useApplications() {
         },
         { onConflict: "id" }
       );
-      if (error) window.dispatchEvent(new CustomEvent("cv-spruce-sync-error", { detail: "An application could not sync. Your latest work may only be on this device. Check your connection and try again." }));
+      if (error) {
+        window.dispatchEvent(
+          new CustomEvent("cv-spruce-sync-error", {
+            detail:
+              "An application could not sync. Your latest work may only be on this device. Check your connection and try again.",
+          })
+        );
+      }
     },
-    [user]
+    [userId]
   );
 
   const createApplication = useCallback(
@@ -138,11 +205,14 @@ export function useApplications() {
         updatedAt: now,
       };
 
-      setApplications((prev) => [created, ...prev]);
-      await upsertToCloud(created);
+      deletedIdsRef.current.delete(created.id);
+      dirtyIdsRef.current.add(created.id);
+      applicationsRef.current = [created, ...applicationsRef.current];
+      setApplications(applicationsRef.current);
+      await enqueueWrite(created.id, () => upsertToCloud(created));
       return created;
     },
-    [upsertToCloud]
+    [enqueueWrite, upsertToCloud]
   );
 
   const updateApplication = useCallback(
@@ -150,42 +220,53 @@ export function useApplications() {
       id: string,
       patch: Partial<ApplicationRecord> | ((prev: ApplicationRecord) => ApplicationRecord)
     ) => {
-      let updatedRecord: ApplicationRecord | null = null;
-      setApplications((prev) =>
-        prev.map((app) => {
-          if (app.id !== id) return app;
-          const next =
-            typeof patch === "function"
-              ? patch(app)
-              : {
-                  ...app,
-                  ...patch,
-                  appliedAt:
-                    patch.status === "applied" && !app.appliedAt
-                      ? new Date().toISOString()
-                      : patch.appliedAt ?? app.appliedAt,
-                  updatedAt: new Date().toISOString(),
-                };
-          updatedRecord = next;
-          return next;
-        })
-      );
-
-      if (updatedRecord) {
-        await upsertToCloud(updatedRecord);
-      }
+      if (deletedIdsRef.current.has(id)) return;
+      const current = applicationsRef.current.find((app) => app.id === id);
+      if (!current) return;
+      const next =
+        typeof patch === "function"
+          ? patch(current)
+          : {
+              ...current,
+              ...patch,
+              appliedAt:
+                patch.status === "applied" && !current.appliedAt
+                  ? new Date().toISOString()
+                  : patch.appliedAt ?? current.appliedAt,
+              updatedAt: new Date().toISOString(),
+            };
+      dirtyIdsRef.current.add(id);
+      applicationsRef.current = applicationsRef.current.map((app) => (app.id === id ? next : app));
+      setApplications(applicationsRef.current);
+      await enqueueWrite(id, () => upsertToCloud(next));
     },
-    [upsertToCloud]
+    [enqueueWrite, upsertToCloud]
   );
 
   const deleteApplication = useCallback(
     async (id: string) => {
-      setApplications((prev) => prev.filter((a) => a.id !== id));
-      if (user && supabase) {
-        await supabase.from("applications").delete().eq("id", id).eq("user_id", user.id);
-      }
+      deletedIdsRef.current.add(id);
+      dirtyIdsRef.current.delete(id);
+      applicationsRef.current = applicationsRef.current.filter((a) => a.id !== id);
+      setApplications(applicationsRef.current);
+      await enqueueWrite(id, async () => {
+        if (userId && supabase) {
+          const { error } = await supabase
+            .from("applications")
+            .delete()
+            .eq("id", id)
+            .eq("user_id", userId);
+          if (error) {
+            window.dispatchEvent(
+              new CustomEvent("cv-spruce-sync-error", {
+                detail: "Could not delete the application from the cloud.",
+              })
+            );
+          }
+        }
+      });
     },
-    [user]
+    [enqueueWrite, userId]
   );
 
   return {
