@@ -1,3 +1,5 @@
+import { Button } from "@/components/ui/button";
+import { useToast } from "@/hooks/use-toast";
 import {
   Sparkles,
   Compass,
@@ -53,6 +55,20 @@ const TABS_GUIDE = [
 ];
 
 export function HelpDialog({ open, onOpenChange }: HelpDialogProps) {
+  const { toast } = useToast();
+  const appUrl = new URL(import.meta.env.BASE_URL, window.location.origin);
+  const bookmarklet = "javascript:(()=>{const u=new URL(" + JSON.stringify(appUrl.href)
+    + ");u.searchParams.set('url',location.href);u.searchParams.set('title',document.title);window.open(u.href,'_blank','noopener,noreferrer')})();";
+
+  const copyBookmarklet = async () => {
+    try {
+      await navigator.clipboard.writeText(bookmarklet);
+      toast({ title: "Bookmarklet copied" });
+    } catch {
+      toast({ title: "Copy failed", description: "Select and copy the code manually.", variant: "destructive" });
+    }
+  };
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-xl border-border bg-card">
@@ -81,6 +97,17 @@ export function HelpDialog({ open, onOpenChange }: HelpDialogProps) {
               Google Gemini (<strong>Gemini 4 Hydrogen</strong> / <strong>3.8 Flash</strong>) has a free tier in Google AI Studio; Claude &amp; ChatGPT use pay-as-you-go API keys.
             </p>
           </div>
+
+          <section className="space-y-2 rounded-xl border border-border bg-background/70 p-3.5">
+            <h3 className="text-sm font-semibold">Quick-Clip Bookmarklet</h3>
+            <p className="text-xs text-muted-foreground">
+              Paste the code into a browser bookmark’s URL field. Open the bookmark while viewing a job posting to bring its URL and title into CV Spruce.
+            </p>
+            <code className="block break-all rounded bg-muted p-2 text-xs">{bookmarklet}</code>
+            <Button type="button" size="sm" variant="outline" onClick={() => void copyBookmarklet()}>
+              Copy bookmarklet
+            </Button>
+          </section>
 
           {/* Tab-by-tab guide */}
           <div className="space-y-2.5">

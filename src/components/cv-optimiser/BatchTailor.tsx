@@ -1,3 +1,5 @@
+import { JobPreferenceWarnings } from "./JobPreferenceWarnings";
+import type { CareerPreferences } from "@/lib/profile-types";
 import { useCallback, useState } from "react";
 import { Plus, Trash2, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -29,6 +31,7 @@ interface Props {
   modelId: string;
   thinkingLevel: ThinkingLevel;
   cvText: string;
+  preferences: CareerPreferences;
   generate: (spec: string) => Promise<AiResponse>;
   save: (job: BatchJob, result: AiResponse, groupLabel: string) => Promise<void>;
 }
@@ -88,7 +91,7 @@ interface Suggestion { groups?: unknown; jobs?: unknown }
 interface DateSuggestion { postedDate?: unknown; postedEvidence?: unknown; closingDate?: unknown; closingEvidence?: unknown }
 const validDate = (v: unknown): string => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(`${v}T00:00:00Z`)) ? v : "";
 
-export default function BatchTailor({ apiKey, provider, modelId, thinkingLevel, cvText, generate, save }: Props) {
+export default function BatchTailor({ apiKey, provider, modelId, thinkingLevel, cvText, preferences, generate, save }: Props) {
   const [batch, setBatch, batchSaveError, batchSync] = useLocalDraft<BatchDraftWorkspace>(
     "cv-spruce-batch-workspace-v1",
     INITIAL_BATCH_WORKSPACE,
@@ -240,6 +243,7 @@ export default function BatchTailor({ apiKey, provider, modelId, thinkingLevel, 
           <label className="block text-xs font-medium">Or upload a PDF, DOCX or TXT <input className="mt-1 block w-full text-xs" type="file" accept=".pdf,.docx,.txt" disabled={!!busy} onChange={e => { const file = e.target.files?.[0]; if (file) void runImport(job, file); e.currentTarget.value = ""; }} /></label>
           {importNotes[job.id] && <p role="status" className="text-xs text-muted-foreground">{importNotes[job.id]}</p>}
           <div className="grid gap-2 sm:grid-cols-2"><div><Label htmlFor={`posted-${job.id}`}>Posted date (optional)</Label><Input id={`posted-${job.id}`} type="date" value={job.postedDate} disabled={!!busy} onChange={e => edit(job.id, { postedDate: e.target.value }, false)} /></div><div><Label htmlFor={`close-${job.id}`}>Closing date (optional)</Label><Input id={`close-${job.id}`} type="date" value={job.closingDate} disabled={!!busy} onChange={e => edit(job.id, { closingDate: e.target.value }, false)} /></div></div>
+          <JobPreferenceWarnings spec={job.text} preferences={preferences} />
           <div className="flex flex-wrap gap-1">{dateFlags(job).map(flag => <span key={flag} className="rounded-full border border-primary/30 px-2 py-1 text-xs font-medium">{flag}</span>)}</div>
         </div>
       ))}

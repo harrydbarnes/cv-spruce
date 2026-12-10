@@ -60,6 +60,12 @@ import {
   printCleanDocument,
   markdownToPrintHtml,
   extractAtsKeywordCoverage,
+  buildFollowUpIcs,
+  downloadIcsFile,
+  draftFollowUpEmailWithBruce,
+  buildStandalonePrintHtml,
+  markdownToPlainText,
+  type FollowUpScenario,
   type ApplicationStatus,
   type PdfTheme,
   type MockInterviewEvaluation,
@@ -119,7 +125,7 @@ export default function ApplicationDetailPage() {
   const navigate = useNavigate();
   const { toast } = useToast();
   const { applications, updateApplication } = useApplications();
-  const { profile } = useCareerProfile();
+  const { profile, updateProfile } = useCareerProfile();
 
   const app = applications.find((a) => a.id === id);
 
@@ -140,6 +146,11 @@ export default function ApplicationDetailPage() {
   const [cvViewMode, setCvViewMode] = useState<"edit" | "split" | "preview">("split");
   const [chatTarget, setChatTarget] = useState<"cv" | "cover_letter">("cv");
   const [chatInput, setChatInput] = useState("");
+  const [activeTab, setActiveTab] = useState("cv");
+  const [selectedKeyword, setSelectedKeyword] = useState<string | null>(null);
+  const [followUpScenario, setFollowUpScenario] = useState<FollowUpScenario>("check_in");
+  const [draftingFollowUp, setDraftingFollowUp] = useState(false);
+  const [followUpDraft, setFollowUpDraft] = useState<{ applicationId: string; subject: string; body: string } | null>(null);
   const [refining, setRefining] = useState(false);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
@@ -246,13 +257,67 @@ export default function ApplicationDetailPage() {
   }
 
   const masterCvText = profileToCvMarkdown(profile);
+  const verifiedCvText = masterCvText || profile.rawCvText || "";
+  const cvText = app.tailoredCv.trim();
+  const words = cvText ? cvText.split(/\s+/).length : 0;
+  const pages = Math.max(1, Math.ceil(words / 450));
+  const canExportReminder = Boolean(app.nextFollowUpAt && Number.isFinite(Date.parse(app.nextFollowUpAt)));
+  const visibleDraft = followUpDraft?.applicationId === app.id ? followUpDraft : null;
+
+  const handleDraftFollowUp = async () => {
+    if (!activeKey.trim()) {
+      toast({ title: "API key required", description: "Save an AI key on Quick Tailor first." });
+      return;
+    }
+    setDraftingFollowUp(true);
+    setFollowUpDraft(null);
+    try {
+      const draft = await draftFollowUpEmailWithBruce({
+        provider: model,
+        modelId: activeModelId,
+        thinkingLevel,
+        apiKey: activeKey,
+        scenario: followUpScenario,
+        company: app.company,
+        roleTitle: app.roleTitle,
+        masterProfileText: verifiedCvText,
+        notes: app.notes,
+      });
+      setFollowUpDraft({ applicationId: app.id, ...draft });
+    } catch (error) {
+      toast({
+        title: "Could not draft email",
+        description: error instanceof Error ? error.message : "Try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setDraftingFollowUp(false);
+    }
+  };
+
+  const addProfileSkill = async (keyword: string) => {
+    const matches = (skill: string) => skill.trim().toLowerCase() === keyword.trim().toLowerCase();
+    if (profile.skills.some(matches)) {
+      toast({ title: "Skill already in your Master Profile" });
+      return;
+    }
+    await updateProfile((current) => current.skills.some(matches)
+      ? current
+      : { ...current, skills: [...current.skills, keyword] });
+    setSelectedKeyword(null);
+    toast({ title: "Skill added to your Master Profile" });
+  };
 
   const safeJobUrl = getSafeHttpUrl(app.jobUrl);
 
   const handleCopy = async (label: string, text: string) => {
-    await navigator.clipboard.writeText(text);
-    setCopiedKey(label);
-    setTimeout(() => setCopiedKey(null), 1800);
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedKey(label);
+      setTimeout(() => setCopiedKey((current) => current === label ? null : current), 1800);
+    } catch {
+      toast({ title: "Copy failed", description: "Clipboard access was blocked.", variant: "destructive" });
+    }
   };
 
   const handleGenerateKit = async () => {
@@ -363,7 +428,7 @@ export default function ApplicationDetailPage() {
         apiKey: activeKey,
         target: chatTarget,
         currentDocument: currentDoc,
-        masterProfileText: masterCvText || currentDoc,
+        masterProfileText: verifiedCvText,
         jobSpecText: app.jobSpecText,
         userInstruction: instruction,
       });
@@ -448,9 +513,17 @@ export default function ApplicationDetailPage() {
     const entries: Array<{ name: string; content: string }> = [];
     if (app.tailoredCv.trim()) {
       entries.push({ name: "01-Tailored-CV.md", content: app.tailoredCv });
+      entries.push({
+        name: "01-Tailored-CV.html",
+        content: buildStandalonePrintHtml(app.roleTitle + " at " + app.company, app.tailoredCv, pdfTheme),
+      });
     }
     if (app.coverLetter.trim()) {
       entries.push({ name: "02-Cover-Letter.md", content: app.coverLetter });
+      entries.push({
+        name: "02-Cover-Letter.html",
+        content: buildStandalonePrintHtml(app.roleTitle + " at " + app.company, app.coverLetter, pdfTheme),
+      });
     }
     if (draftedAnswers.length > 0) {
       entries.push({
@@ -778,6 +851,24 @@ export default function ApplicationDetailPage() {
                     }
                     className="bg-background"
                   />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={!canExportReminder}
+                    onClick={() => {
+                      if (!app.nextFollowUpAt) return;
+                      downloadIcsFile("cv-spruce-follow-up.ics", buildFollowUpIcs({
+                        id: app.id,
+                        company: app.company,
+                        roleTitle: app.roleTitle,
+                        nextFollowUpAt: app.nextFollowUpAt,
+                        jobUrl: app.jobUrl,
+                      }));
+                    }}
+                  >
+                    Export Reminder (.ics)
+                  </Button>
                 </div>
                 <div className="space-y-1">
                   <Label htmlFor="app-notes" className="text-xs">
@@ -814,9 +905,9 @@ export default function ApplicationDetailPage() {
           </div>
 
           {/* Right column: Bespoke Documents + Form Q&A + Bruce Refinement Chat */}
-          <div className="space-y-4 lg:col-span-8">
-            <Tabs defaultValue="cv" className="w-full">
-              <TabsList className="grid w-full grid-cols-5 bg-card border border-border">
+          <div className="min-w-0 space-y-4 lg:col-span-8">
+            <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+              <TabsList className="grid h-auto w-full grid-cols-3 gap-1 border border-border bg-card sm:grid-cols-5">
                 <TabsTrigger value="cv" className="gap-1 text-xs">
                   <FileText className="h-3.5 w-3.5" />
                   <span className="hidden sm:inline">Bespoke CV</span>
@@ -850,7 +941,7 @@ export default function ApplicationDetailPage() {
                     <div>
                       <CardTitle as="h2" className="text-lg">Tailored CV (Markdown + Live Preview)</CardTitle>
                       <CardDescription className="text-xs">
-                        Edit Markdown, inspect live ATS keyword coverage, or export a themed PDF.
+                        ~{words} words (~{pages} {pages === 1 ? "page" : "pages"})
                       </CardDescription>
                     </div>
                     <div className="flex flex-wrap items-center gap-1.5">
@@ -903,6 +994,15 @@ export default function ApplicationDetailPage() {
                       <Button
                         size="sm"
                         variant="outline"
+                        disabled={!app.tailoredCv.trim()}
+                        onClick={() => void handleCopy("cv-plain", markdownToPlainText(app.tailoredCv))}
+                        className="text-xs"
+                      >
+                        {copiedKey === "cv-plain" ? "Copied" : "Copy Plain Text"}
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
                         disabled={!app.tailoredCv}
                         onClick={() =>
                           downloadMarkdownFile(`${app.company}-${app.roleTitle}-CV`, app.tailoredCv)
@@ -948,11 +1048,34 @@ export default function ApplicationDetailPage() {
                             </Badge>
                           ))}
                           {keywordCoverage.missing.map((kw) => (
-                            <Badge key={`x-${kw}`} variant="outline" className="text-[10px] opacity-70">
+                            <Button
+                              key={kw}
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              className="h-auto max-w-full whitespace-normal break-all px-2 py-1 text-xs"
+                              aria-label={"Actions for missing keyword " + kw}
+                              aria-expanded={selectedKeyword === kw}
+                              onClick={() => setSelectedKeyword(selectedKeyword === kw ? null : kw)}
+                            >
                               {kw}
-                            </Badge>
+                            </Button>
                           ))}
                         </div>
+                        {selectedKeyword && keywordCoverage.missing.includes(selectedKeyword) && (
+                          <div role="group" aria-label={"Actions for " + selectedKeyword} className="mt-2 flex flex-wrap gap-2">
+                            <Button type="button" size="sm" variant="outline" onClick={() => {
+                              setChatTarget("cv");
+                              setChatInput('Naturally incorporate "' + selectedKeyword + '" into my CV if supported by my Master Profile.');
+                              setActiveTab("chat");
+                            }}>
+                              Ask Bruce to weave in
+                            </Button>
+                            <Button type="button" size="sm" variant="outline" onClick={() => void addProfileSkill(selectedKeyword)}>
+                              I have this skill
+                            </Button>
+                          </div>
+                        )}
                       </div>
                     )}
 
@@ -1018,6 +1141,15 @@ export default function ApplicationDetailPage() {
                       >
                         {copiedKey === "cl" ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
                         Copy
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={!app.coverLetter.trim()}
+                        onClick={() => void handleCopy("cl-plain", markdownToPlainText(app.coverLetter))}
+                        className="text-xs"
+                      >
+                        {copiedKey === "cl-plain" ? "Copied" : "Copy Plain Text"}
                       </Button>
                       <Button
                         size="sm"
@@ -1154,6 +1286,53 @@ export default function ApplicationDetailPage() {
 
               {/* Interactive Mock Interview, UK Salary Coach & Study Q&A Tab */}
               <TabsContent value="qna" className="mt-4 space-y-4">
+                <Card>
+                  <CardHeader>
+                    <CardTitle as="h2" className="text-lg">Follow-Up &amp; Thank-You Email</CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Select
+                        value={followUpScenario}
+                        disabled={draftingFollowUp}
+                        onValueChange={(value) => {
+                          setFollowUpScenario(value as FollowUpScenario);
+                          setFollowUpDraft(null);
+                        }}
+                      >
+                        <SelectTrigger aria-label="Email scenario" className="w-full sm:w-56">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="check_in">Check in on an application</SelectItem>
+                          <SelectItem value="thank_you">Thank an interviewer</SelectItem>
+                          <SelectItem value="withdraw">Withdraw an application</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <Button
+                        type="button"
+                        disabled={draftingFollowUp}
+                        onClick={() => void handleDraftFollowUp()}
+                      >
+                        {draftingFollowUp ? "Drafting…" : "Generate email"}
+                      </Button>
+                    </div>
+                    {visibleDraft && (
+                      <div aria-live="polite" className="space-y-3 break-words text-sm">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <p><strong>Subject</strong> {visibleDraft.subject}</p>
+                          <Button type="button" variant="outline" size="sm" onClick={() => void handleCopy("follow-up-subject", visibleDraft.subject)}>
+                            {copiedKey === "follow-up-subject" ? "Copied" : "Copy subject"}
+                          </Button>
+                        </div>
+                        <p className="whitespace-pre-wrap">{visibleDraft.body}</p>
+                        <Button type="button" variant="outline" size="sm" onClick={() => void handleCopy("follow-up-body", visibleDraft.body)}>
+                          {copiedKey === "follow-up-body" ? "Copied" : "Copy body"}
+                        </Button>
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
                 {/* 1. Interactive Mock Interview */}
                 <Card className="border-border bg-card">
                   <CardHeader className="pb-3">

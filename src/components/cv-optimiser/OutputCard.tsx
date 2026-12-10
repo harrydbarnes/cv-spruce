@@ -1,3 +1,4 @@
+import { markdownToPlainText } from "@/lib/application-utils";
 import { useState, useMemo, memo, useEffect } from "react";
 import { motion } from "framer-motion";
 import { Copy, Check, Eye, EyeOff } from "lucide-react";
@@ -13,22 +14,23 @@ interface OutputCardProps {
   copyText: string;
   index: number;
   originalText?: string;
+  showPlainTextCopy?: boolean;
 }
 
 /** Expressive Material card for displaying a section of the output */
-const OutputCard = ({ title, icon, content, copyText, index, originalText }: OutputCardProps) => {
-  const [copied, setCopied] = useState(false);
+const OutputCard = ({ title, icon, content, copyText, index, originalText, showPlainTextCopy }: OutputCardProps) => {
+  const [copied, setCopied] = useState<"original" | "plain" | null>(null);
   const [showDiff, setShowDiff] = useState(false);
   const { toast } = useToast();
 
-  const handleCopy = async () => {
+  const handleCopy = async (format: "original" | "plain") => {
     try {
       if (!navigator.clipboard?.writeText) {
         throw new Error("Clipboard API unavailable");
       }
-      await navigator.clipboard.writeText(copyText);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
+      await navigator.clipboard.writeText(format === "plain" ? markdownToPlainText(copyText) : copyText);
+      setCopied(format);
+      setTimeout(() => setCopied((current) => current === format ? null : current), 2000);
     } catch {
       toast({
         title: "Copy failed",
@@ -91,14 +93,14 @@ const OutputCard = ({ title, icon, content, copyText, index, originalText }: Out
         {/* Top accent border */}
         <div className="absolute left-0 right-0 top-0 h-1 gradient-neon" />
 
-        <CardHeader className="flex-row items-center justify-between space-y-0 pb-3">
+        <CardHeader className="flex-row flex-wrap items-center justify-between gap-2 space-y-0 pb-3">
           <div className="flex items-center gap-3">
             <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-primary/10 text-primary transition-transform duration-300 group-hover:scale-110">
               {icon}
             </div>
             <CardTitle className="text-lg">{title}</CardTitle>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {originalText && (
               <Button
                 variant="ghost"
@@ -122,10 +124,10 @@ const OutputCard = ({ title, icon, content, copyText, index, originalText }: Out
             <Button
               variant="ghost"
               size="sm"
-              onClick={handleCopy}
+              onClick={() => void handleCopy("original")}
               className="gap-2 text-xs transition-all duration-200"
             >
-              {copied ? (
+              {copied === "original" ? (
                 <>
                   <Check className="h-3.5 w-3.5 text-secondary" />
                   Copied
@@ -137,6 +139,11 @@ const OutputCard = ({ title, icon, content, copyText, index, originalText }: Out
                 </>
               )}
             </Button>
+            {showPlainTextCopy && (
+              <Button variant="ghost" size="sm" className="text-xs" onClick={() => void handleCopy("plain")}>
+                {copied === "plain" ? "Copied" : "Copy Plain Text"}
+              </Button>
+            )}
           </div>
         </CardHeader>
 

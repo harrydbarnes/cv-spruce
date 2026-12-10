@@ -1,6 +1,11 @@
 import { describe, it, expect } from "vitest";
 import {
   isFollowUpDue,
+  findMatchingApplication,
+  buildFollowUpIcs,
+  markdownToPlainText,
+  applicationsToCsv,
+  buildStandalonePrintHtml,
   isApplicationStale,
   type ApplicationRecord,
 } from "./application-utils";
@@ -51,5 +56,81 @@ describe("application-utils", () => {
   it("parses JSON wrapped in markdown fences cleanly", () => {
     const parsed = parseJsonFromModel<{ ok: boolean }>('```json\n{"ok": true}\n```');
     expect(parsed.ok).toBe(true);
+  });
+});
+
+describe("matching discovered jobs to applications", () => {
+  it("prefers an exact job ID, then a normalised posting URL, then company and role", () => {
+    const byName = baseApp();
+    const byUrl = baseApp({ company: "Other", jobUrl: "https://jobs.example/role/?ref=old#details" });
+    const byId = baseApp({ company: "Other", jobId: "job-123" });
+    const job = { id: "job-123", url: "https://jobs.example/role?ref=new", company: " Stripe ", title: "staff engineer " };
+    expect(findMatchingApplication(job, [byName, byUrl, byId])).toBe(byId);
+    expect(findMatchingApplication(job, [byName, byUrl])).toBe(byUrl);
+    expect(findMatchingApplication(job, [byName])).toBe(byName);
+  });
+
+  it("ignores invalid URLs and blank company and role names", () => {
+    const app = baseApp({ company: "", roleTitle: "", jobUrl: "javascript:alert(1)" });
+    expect(findMatchingApplication({ url: app.jobUrl, company: " ", title: "" }, [app])).toBeUndefined();
+    expect(findMatchingApplication({ company: "Stripe", title: "Engineer" }, [])).toBeUndefined();
+  });
+});
+
+describe("application exports", () => {
+  it("creates a calendar event with UTC dates, escaped text and CRLF line endings", () => {
+    const ics = buildFollowUpIcs({
+      id: "app-1",
+      company: "Stripe, UK",
+      roleTitle: "Engineer; Platform",
+      notes: "Bring CV\r\nAsk about team\\scope",
+      nextFollowUpAt: "2026-12-11T09:00:00+01:00",
+      jobUrl: "https://jobs.example/role",
+    }, new Date("2026-12-10T13:00:00Z"));
+    expect(ics).toContain("BEGIN:VCALENDAR\r\nVERSION:2.0\r\n");
+    expect(ics).toContain("UID:app-1@cv-spruce\r\nDTSTAMP:20261210T130000Z\r\nDTSTART:20261211T080000Z\r\n");
+    expect(ics).toContain("SUMMARY:Follow up: Engineer\\; Platform at Stripe\\, UK\r\n");
+    expect(ics).toContain("DESCRIPTION:Bring CV\\nAsk about team\\\\scope\r\n");
+    expect(ics).toContain("URL:https://jobs.example/role\r\n");
+    expect(ics).toMatch(/END:VEVENT\r\nEND:VCALENDAR\r\n$/);
+  });
+
+  it("folds UTF-8 calendar lines without splitting characters and omits unsafe URLs", () => {
+    const notes = "\u00e9".repeat(65);
+    const ics = buildFollowUpIcs({
+      id: "long", roleTitle: "Engineer", company: "Stripe", notes,
+      nextFollowUpAt: "2026-12-11", jobUrl: "javascript:alert(1)",
+    });
+    expect(ics).not.toContain("URL:");
+    expect(ics.replace(/\r\n /g, "")).toContain("DESCRIPTION:" + notes + "\r\n");
+    expect(ics.split("\r\n").every((line) => new TextEncoder().encode(line).length <= 75)).toBe(true);
+  });
+
+  it("quotes commas, quotes and line breaks in CSV", () => {
+    const csv = applicationsToCsv([baseApp({ company: 'Stripe, "UK"', notes: "One\r\nTwo", matchPercentage: 0 })]);
+    expect(csv).toContain('"Stripe, ""UK"""');
+    expect(csv).toContain('"One\r\nTwo","0"');
+    expect(csv.endsWith("\r\n")).toBe(true);
+    expect(applicationsToCsv([]).trim().split("\r\n")).toHaveLength(1);
+  });
+
+  it.each(["=", "+", "-", "@", "\t", "\r"])("neutralises CSV formula prefix %j", (prefix) => {
+    const csv = applicationsToCsv([baseApp({ company: prefix + "example" })]);
+    expect(csv.split("\r\n")[1]).toMatch(/^"'/);
+    expect(csv).toContain('"' + "'" + prefix + 'example"');
+  });
+
+  it("converts CV Markdown while preserving paragraphs and lists", () => {
+    expect(markdownToPlainText("# CV\n\n- **React** and *TypeScript*\n* [Portfolio](https://example.com/a(b))\n\nNext paragraph"))
+      .toBe("CV\n\n\u2022 React and TypeScript\n\u2022 Portfolio\n\nNext paragraph");
+    expect(markdownToPlainText("")).toBe("");
+  });
+
+  it("builds a standalone themed HTML export with escaped content", () => {
+    const html = buildStandalonePrintHtml("<script>CV</script>", "# Candidate\n\n- **React** <img>", "compact");
+    expect(html).toContain("<!doctype html>");
+    expect(html).toContain("<h1>Candidate</h1>");
+    expect(html).toContain("<li><strong>React</strong> &lt;img&gt;</li>");
+    expect(html).not.toContain("<script>");
   });
 });

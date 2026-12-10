@@ -139,6 +139,7 @@ const ResultsDisplay = ({
         icon={<FileText className="h-5 w-5" />}
         content={data.tailored_cv}
         copyText={data.tailored_cv}
+        showPlainTextCopy
         index={0}
         // Pass original text for diffing.
         // Note: Comparing raw extracted text with markdown output might be noisy,
@@ -152,6 +153,7 @@ const ResultsDisplay = ({
           icon={<Mail className="h-5 w-5" />}
           content={data.cover_letter}
           copyText={data.cover_letter}
+          showPlainTextCopy
           index={1}
         />
       )}

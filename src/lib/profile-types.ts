@@ -50,6 +50,35 @@ export interface CareerPreferences {
   searchStatus: "actively_looking" | "preparing" | "open_passively";
 }
 
+export function checkJobSpecAgainstPreferences(
+  jobSpecText: string,
+  preferences: CareerPreferences
+): string[] {
+  const spec = jobSpecText.replace(/\s+/g, " ").trim();
+  if (!spec) return [];
+
+  const warnings: string[] = [];
+  const seen = new Set<string>();
+  for (const entry of preferences.dealbreakers) {
+    const phrase = entry.trim().replace(/\s+/g, " ");
+    const key = phrase.toLowerCase();
+    if (!phrase || seen.has(key)) continue;
+    seen.add(key);
+
+    const literal = phrase.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    if (new RegExp("(^|[^\\p{L}\\p{N}_])" + literal + "(?![\\p{L}\\p{N}_])", "iu").test(spec)) {
+      warnings.push("Potential dealbreaker mentioned: " + phrase);
+    }
+  }
+
+  if (preferences.workMode === "remote"
+    && /\b(?:5|five) days (?:in (?:the )?office|on[- ]?site)\b|\b(?:on[- ]?site only|no remote(?: work| working| option)?)(?!\s+restrictions?)\b/i.test(spec)) {
+    warnings.push("The specification appears to require on-site work. Your Master Profile preference is remote.");
+  }
+
+  return warnings;
+}
+
 export interface FeedbackSignal {
   id: string;
   jobTitle: string;

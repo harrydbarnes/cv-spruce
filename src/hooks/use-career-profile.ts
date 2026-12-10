@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/lib/supabase";
 import {
@@ -39,6 +39,8 @@ function saveLocalProfile(profile: CareerProfile) {
 export function useCareerProfile() {
   const { user } = useAuth();
   const [profile, setProfile] = useState<CareerProfile>(() => loadLocalProfile());
+  const profileRef = useRef(profile);
+  const pendingWrite = useRef(Promise.resolve());
   const [loading, setLoading] = useState<boolean>(false);
   const [saving, setSaving] = useState<boolean>(false);
 
@@ -46,6 +48,7 @@ export function useCareerProfile() {
   useEffect(() => {
     if (!user || !supabase) return;
     let active = true;
+    const profileAtRequest = profileRef.current;
     setLoading(true);
 
     supabase
@@ -56,7 +59,7 @@ export function useCareerProfile() {
       .then(({ data, error }) => {
         if (!active) return;
         setLoading(false);
-        if (error) return;
+        if (error || profileRef.current !== profileAtRequest) return;
 
         if (data) {
           const hydrated: CareerProfile = {
@@ -72,6 +75,7 @@ export function useCareerProfile() {
             feedbackMemory: Array.isArray(data.feedback_memory) ? data.feedback_memory : [],
             rawCvText: data.raw_cv_text ?? "",
           };
+          profileRef.current = hydrated;
           setProfile(hydrated);
           saveLocalProfile(hydrated);
         } else {
@@ -106,34 +110,43 @@ export function useCareerProfile() {
 
   const updateProfile = useCallback(
     async (updater: CareerProfile | ((prev: CareerProfile) => CareerProfile)) => {
-      let nextProfile: CareerProfile = EMPTY_CAREER_PROFILE;
-      setProfile((prev) => {
-        nextProfile = typeof updater === "function" ? updater(prev) : updater;
-        saveLocalProfile(nextProfile);
-        return nextProfile;
-      });
+      const current = profileRef.current;
+      const nextProfile = typeof updater === "function" ? updater(current) : updater;
+      if (nextProfile === current) return;
+      profileRef.current = nextProfile;
+      saveLocalProfile(nextProfile);
+      setProfile(nextProfile);
 
-      if (user && supabase) {
+      const client = supabase;
+      if (user && client) {
         setSaving(true);
-        const { error } = await supabase.from("career_profiles").upsert(
-          {
-            user_id: user.id,
-            basics: nextProfile.basics,
-            summary: nextProfile.summary,
-            experience: nextProfile.experience,
-            skills: nextProfile.skills,
-            projects: nextProfile.projects,
-            education: nextProfile.education,
-            certifications: nextProfile.certifications,
-            career_story: nextProfile.careerStory,
-            preferences: nextProfile.preferences,
-            feedback_memory: nextProfile.feedbackMemory,
-            raw_cv_text: nextProfile.rawCvText,
-          },
-          { onConflict: "user_id" }
-        );
-        if (error) window.dispatchEvent(new CustomEvent("cv-spruce-sync-error", { detail: "Your profile could not sync. Your latest changes may only be on this device. Check your connection and save again." }));
-        setSaving(false);
+        const write = pendingWrite.current.then(async () => {
+          try {
+            const { error } = await client.from("career_profiles").upsert(
+              {
+                user_id: user.id,
+                basics: nextProfile.basics,
+                summary: nextProfile.summary,
+                experience: nextProfile.experience,
+                skills: nextProfile.skills,
+                projects: nextProfile.projects,
+                education: nextProfile.education,
+                certifications: nextProfile.certifications,
+                career_story: nextProfile.careerStory,
+                preferences: nextProfile.preferences,
+                feedback_memory: nextProfile.feedbackMemory,
+                raw_cv_text: nextProfile.rawCvText,
+              },
+              { onConflict: "user_id" }
+            );
+            if (error) throw error;
+          } catch {
+            window.dispatchEvent(new CustomEvent("cv-spruce-sync-error", { detail: "Your profile could not sync. Your latest changes may only be on this device. Check your connection and save again." }));
+          }
+        });
+        pendingWrite.current = write;
+        await write;
+        if (pendingWrite.current === write) setSaving(false);
       }
     },
     [user]

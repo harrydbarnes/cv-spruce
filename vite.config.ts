@@ -51,6 +51,11 @@ export default defineConfig(() => ({
         display: "standalone",
         scope: "/cv-spruce/",
         start_url: "/cv-spruce/",
+        share_target: {
+          action: "/cv-spruce/",
+          method: "GET",
+          params: { title: "title", text: "text", url: "url" },
+        },
         icons: [
           {
             src: "android-chrome-192x192.png",

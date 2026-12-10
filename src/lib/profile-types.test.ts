@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import {
   EMPTY_CAREER_PROFILE,
   calculateProfileStrength,
+  checkJobSpecAgainstPreferences,
   profileToCvMarkdown,
   type CareerProfile,
 } from "./profile-types";
@@ -74,5 +75,33 @@ describe("profile-types", () => {
     const instruction = generateSystemInstruction("Normal", "Middle");
     expect(instruction).toContain("STRICT FACTUAL GROUNDING");
     expect(instruction).toContain("NEVER invent");
+  });
+});
+
+describe("job specification preference checks", () => {
+  const base = EMPTY_CAREER_PROFILE.preferences;
+
+  it("matches whole phrases, ignores case and deduplicates dealbreakers", () => {
+    const warnings = checkJobSpecAgainstPreferences("Unpaid.\nTravel   Required. C++ preferred.", {
+      ...base,
+      dealbreakers: ["paid", "travel required", " Travel Required ", "C++", " "],
+    });
+    expect(warnings).toEqual(["Potential dealbreaker mentioned: travel required", "Potential dealbreaker mentioned: C++"]);
+  });
+
+  it.each(["5 days in office", "5 days in the office", "ON-SITE ONLY", "onsite only", "no remote"])(
+    "flags an explicit requirement for office work: %s",
+    (phrase) => {
+      expect(checkJobSpecAgainstPreferences(phrase, { ...base, workMode: "remote" })).toHaveLength(1);
+      expect(checkJobSpecAgainstPreferences(phrase, { ...base, workMode: "hybrid" })).toEqual([]);
+    }
+  );
+
+  it("allows empty, ambiguous or flexible specifications", () => {
+    const preferences = { ...base, workMode: "remote" as const, preferredLocations: ["London"] };
+    expect(checkJobSpecAgainstPreferences("", preferences)).toEqual([]);
+    expect(checkJobSpecAgainstPreferences("Manchester", preferences)).toEqual([]);
+    expect(checkJobSpecAgainstPreferences("Hybrid. No remote restrictions.", preferences)).toEqual([]);
+    expect(checkJobSpecAgainstPreferences("On site occasionally, with remote work available.", preferences)).toEqual([]);
   });
 });

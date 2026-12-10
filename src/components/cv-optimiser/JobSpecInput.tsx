@@ -12,6 +12,7 @@ import { TabSelector } from "./TabSelector";
 
 interface JobSpecInputProps {
   value: string;
+  initialUrl?: string;
   onChange: (value: string) => void;
   onError: (error: string) => void;
   rememberJobSpec?: boolean;
@@ -40,13 +41,14 @@ const options = [
 /** Tabbed job specification input: text, file, or URL */
 const JobSpecInput = ({
   value,
+  initialUrl = "",
   onChange,
   onError,
   rememberJobSpec,
   onRememberChange,
 }: JobSpecInputProps) => {
-  const [activeTab, setActiveTab] = useState("text");
-  const [url, setUrl] = useState("");
+  const [activeTab, setActiveTab] = useState(() => initialUrl && !value.trim() ? "url" : "text");
+  const [url, setUrl] = useState(initialUrl);
   const [fetchingUrl, setFetchingUrl] = useState(false);
 
   const handleUrlFetch = useCallback(async () => {
@@ -151,6 +153,7 @@ const JobSpecInput = ({
               >
                 <div className="space-y-3">
                   <Input
+                    aria-label="Job posting URL"
                     placeholder="https://example.com/job-posting"
                     value={url}
                     onChange={(e) => setUrl(e.target.value)}

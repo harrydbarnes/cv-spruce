@@ -1,5 +1,6 @@
-import { useState, useMemo, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { findMatchingApplication } from "@/lib/application-utils";
+import { useState, useMemo, useEffect, useRef } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import {
   Compass,
   RefreshCw,
@@ -96,7 +97,9 @@ export default function DiscoverPage() {
   } = useJobDiscovery(profile, (signal) => {
     void recordFeedbackSignal(signal);
   });
-  const { createApplication } = useApplications();
+  const { applications, createApplication } = useApplications();
+  const addingJob = useRef(new Set<string>());
+  const [passReasonsJobId, setPassReasonsJobId] = useState<string | null>(null);
 
   const [newName, setNewName] = useState("");
   const [newSource, setNewSource] = useState<JobSource>("remotive");
@@ -211,26 +214,39 @@ export default function DiscoverPage() {
     }
   };
 
-  const handleSpruceAndTrack = async (job: DiscoveredJob) => {
-    await setJobFeedback(job, "saved");
-    const app = await createApplication({
-      jobId: job.id,
-      company: job.company,
-      roleTitle: job.title,
-      location: job.location,
-      salary: job.salary,
-      jobUrl: job.url,
-      jobSpecText: `${job.title} at ${job.company}\nLocation: ${job.location}\n\n${job.description}`,
-      status: "drafting",
-      matchPercentage: job.matchScore,
-      matchingHighlights: job.matchReasons,
-      missingSkills: job.skillGaps,
-    });
-    toast({
-      title: "Moved to Bespoke Studio",
-      description: `Opening ${job.title} @ ${job.company} to generate your tailored CV.`,
-    });
-    navigate(`/applications/${app.id}`);
+  const handleTrackJob = async (job: DiscoveredJob, status: "drafting" | "saved") => {
+    const existing = findMatchingApplication(job, applications);
+    if (existing) {
+      if (status === "drafting") navigate("/applications/" + existing.id);
+      return;
+    }
+
+    const key = JSON.stringify([job.company.trim().toLowerCase(), job.title.trim().toLowerCase()]);
+    if (addingJob.current.has(key)) return;
+    addingJob.current.add(key);
+
+    try {
+      const app = await createApplication({
+        jobId: job.id,
+        company: job.company,
+        roleTitle: job.title,
+        location: job.location,
+        salary: job.salary,
+        jobUrl: getSafeHttpUrl(job.url) ?? undefined,
+        jobSpecText: job.title + " at " + job.company + "\nLocation: " + job.location + "\n\n" + job.description,
+        status,
+        matchPercentage: job.matchScore,
+        matchingHighlights: job.matchReasons,
+        missingSkills: job.skillGaps,
+      });
+      await setJobFeedback(job, "saved");
+      if (status === "drafting") navigate("/applications/" + app.id);
+      else toast({ title: "Bookmarked", description: "Saved to your Application Board." });
+    } catch {
+      toast({ title: "Could not finish tracking this job", variant: "destructive" });
+    } finally {
+      addingJob.current.delete(key);
+    }
   };
 
   const handleSyncFromProfile = async () => {
@@ -630,6 +646,9 @@ export default function DiscoverPage() {
                 <h2 className="sr-only">Matching Roles</h2>
                 {visibleJobs.map((job) => {
                   const safeJobUrl = getSafeHttpUrl(job.url);
+                  const existing = findMatchingApplication(job, applications);
+                  const showSavedPassReasons = !hideDisliked && job.feedback === "disliked";
+                  const showPassReasons = showSavedPassReasons || passReasonsJobId === job.id;
                   return (
                   <Card
                     key={job.id}
@@ -643,6 +662,11 @@ export default function DiscoverPage() {
                             <Badge variant="outline" className="text-[11px] uppercase">
                               {job.source}
                             </Badge>
+                            {existing && (
+                              <Link to={"/applications/" + existing.id} className="rounded-full focus-visible:ring-2 focus-visible:ring-ring">
+                                <Badge variant="secondary">On Board ({existing.status})</Badge>
+                              </Link>
+                            )}
                             {job.remote && (
                               <Badge variant="secondary" className="text-[11px]">
                                 Remote
@@ -702,7 +726,7 @@ export default function DiscoverPage() {
                       </p>
 
                       <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-3">
-                        <div className="flex items-center gap-1.5">
+                        <div className="flex flex-wrap items-center gap-1.5">
                           <Button
                             type="button"
                             size="sm"
@@ -736,17 +760,54 @@ export default function DiscoverPage() {
                           )}
                         </div>
 
-                        <Button
-                          type="button"
-                          size="sm"
-                          onClick={() => void handleSpruceAndTrack(job)}
-                          className="gap-1.5"
-                        >
-                          <Sparkles className="h-3.5 w-3.5" />
-                          Spruce &amp; Apply
-                          <ArrowRight className="h-3.5 w-3.5" />
-                        </Button>
+                        <div className="flex flex-wrap items-center gap-2">
+                          {!showSavedPassReasons && (
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="sm"
+                              aria-expanded={showPassReasons}
+                              onClick={() => setPassReasonsJobId(showPassReasons ? null : job.id)}
+                            >
+                              Pass with reason
+                            </Button>
+                          )}
+                          {!existing && (
+                            <Button type="button" size="sm" variant="outline" onClick={() => void handleTrackJob(job, "saved")}>
+                              Bookmark
+                            </Button>
+                          )}
+                          <Button
+                            type="button"
+                            size="sm"
+                            onClick={() => void handleTrackJob(job, "drafting")}
+                            className="gap-1.5"
+                          >
+                            <Sparkles className="h-3.5 w-3.5" />
+                            Spruce &amp; Apply
+                            <ArrowRight className="h-3.5 w-3.5" />
+                          </Button>
+                        </div>
                       </div>
+                      {showPassReasons && (
+                        <div role="group" aria-label="Optional pass reason" className="mt-2 flex flex-wrap gap-2">
+                          {["Too senior", "Wrong stack", "Salary", "Location/Hybrid"].map((reason) => (
+                            <Button
+                              key={reason}
+                              type="button"
+                              size="sm"
+                              variant={job.feedbackNote === reason ? "secondary" : "outline"}
+                              aria-pressed={job.feedbackNote === reason}
+                              onClick={() => {
+                                setPassReasonsJobId(null);
+                                void setJobFeedback(job, "disliked", reason);
+                              }}
+                            >
+                              {reason}
+                            </Button>
+                          ))}
+                        </div>
+                      )}
                     </CardContent>
                   </Card>
                   );

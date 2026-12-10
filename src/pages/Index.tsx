@@ -1,5 +1,7 @@
+import { JobPreferenceWarnings } from "@/components/cv-optimiser/JobPreferenceWarnings";
+import { getSafeHttpUrl } from "@/lib/validation-utils";
 import { useState, useCallback, useEffect, useMemo, useRef, lazy, Suspense } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { AlertCircle, UserCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -102,7 +104,20 @@ const Index = () => {
     if (typeof window === "undefined") return false;
     return localStorage.getItem("remember-job-spec") === "true";
   });
+  const [params] = useSearchParams();
+  // Web Share providers may put a URL in text when they omit the URL field.
+  const [clip] = useState(() => {
+    const sharedText = params.get("text")?.trim() ?? "";
+    const sharedUrl = getSafeHttpUrl(sharedText);
+    return {
+      url: getSafeHttpUrl(params.get("url")) ?? sharedUrl ?? "",
+      spec: params.get("spec")?.trim() || (sharedUrl ? "" : sharedText),
+      title: params.get("title")?.trim() ?? "",
+      company: params.get("company")?.trim() ?? "",
+    };
+  });
   const [jobSpecText, setJobSpecText] = useState(() => {
+    if (clip.spec || clip.url) return clip.spec;
     if (typeof window === "undefined") return "";
     const shouldRemember = localStorage.getItem("remember-job-spec") === "true";
     return shouldRemember ? localStorage.getItem("saved-job-spec") || "" : "";
@@ -239,10 +254,10 @@ const Index = () => {
     if (!results) return;
     const firstLine =
       jobSpecText.split(/\r?\n/).find((l) => l.trim().length > 0)?.trim() || "Target Role";
-    setSaveRoleTitle(firstLine.slice(0, 80));
-    setSaveCompany("");
+    setSaveRoleTitle((clip.title || firstLine).slice(0, 80));
+    setSaveCompany(clip.company);
     setSaveDialogOpen(true);
-  }, [results, jobSpecText]);
+  }, [results, jobSpecText, clip.title, clip.company]);
 
   const handleConfirmSaveToBoard = useCallback(
     async (e: React.FormEvent) => {
@@ -252,6 +267,7 @@ const Index = () => {
         company: saveCompany.trim() || "Target Company",
         roleTitle: saveRoleTitle.trim() || "Target Role",
         jobSpecText,
+        jobUrl: clip.url || undefined,
         status: "drafting",
         matchPercentage: results.match_percentage,
         matchingHighlights: results.matching_highlights,
@@ -277,7 +293,7 @@ const Index = () => {
         description: "Track status, refine with Bruce, and export PDF from the Board tab.",
       });
     },
-    [results, saveCompany, saveRoleTitle, jobSpecText, createApplication, selectedModel, toast]
+    [results, saveCompany, saveRoleTitle, jobSpecText, clip.url, createApplication, selectedModel, toast]
   );
 
   // Stable handler pattern to prevent GenerateButton re-renders
@@ -382,13 +398,19 @@ const Index = () => {
               />
             </div>
 
-            {!batchMode && <JobSpecInput
-              value={jobSpecText}
-              onChange={setJobSpecText}
-              onError={handleError}
-              rememberJobSpec={rememberJobSpec}
-              onRememberChange={setRememberJobSpec}
-            />}
+            {!batchMode && (
+              <div className="space-y-3">
+                <JobSpecInput
+                  value={jobSpecText}
+                  onChange={setJobSpecText}
+                  onError={handleError}
+                  rememberJobSpec={rememberJobSpec}
+                  onRememberChange={setRememberJobSpec}
+                  initialUrl={clip.url}
+                />
+                <JobPreferenceWarnings spec={jobSpecText} preferences={profile.preferences} />
+              </div>
+            )}
           </div>
 
           <TailorSection
@@ -410,6 +432,7 @@ const Index = () => {
                 modelId={selectedModelId}
                 thinkingLevel={thinkingLevel}
                 cvText={cvText}
+                preferences={profile.preferences}
                 generate={(spec) => apiCallers[selectedModel](currentApi.apiKey, cvText, spec, keywords, styles, coverLetterStyle, apiWorkload, selectedModelId, thinkingLevel)}
                 save={async (job, result, groupLabel) => {
                   await createApplication({

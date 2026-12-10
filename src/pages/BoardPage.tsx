@@ -1,5 +1,6 @@
+import { Switch } from "@/components/ui/switch";
 import { useState, useMemo } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import {
   Kanban,
   Plus,
@@ -36,6 +37,8 @@ import {
 import { useApplications } from "@/hooks/use-applications";
 import {
   APPLICATION_STATUS_META,
+  applicationsToCsv,
+  downloadTextFile,
   isFollowUpDue,
   isApplicationStale,
   type ApplicationStatus,
@@ -55,14 +58,26 @@ const BOARD_COLUMNS: ApplicationStatus[] = [
 
 export default function BoardPage() {
   const navigate = useNavigate();
+  const [params] = useSearchParams();
   const { toast } = useToast();
   const { applications, createApplication, updateApplication, deleteApplication } = useApplications();
 
-  const [newOpen, setNewOpen] = useState(false);
-  const [company, setCompany] = useState("");
-  const [roleTitle, setRoleTitle] = useState("");
-  const [jobUrl, setJobUrl] = useState("");
-  const [jobSpecText, setJobSpecText] = useState("");
+  const [newOpen, setNewOpen] = useState(() => params.get("new") === "1");
+  const [company, setCompany] = useState(() => params.get("company")?.trim() ?? "");
+  const [roleTitle, setRoleTitle] = useState(() => params.get("title")?.trim() ?? "");
+  const [jobUrl, setJobUrl] = useState(() => getSafeHttpUrl(params.get("url")) ?? "");
+  const [jobSpecText, setJobSpecText] = useState(() => params.get("spec")?.trim() ?? "");
+  const [query, setQuery] = useState("");
+  const [needsAttention, setNeedsAttention] = useState(false);
+  const [activeOnly, setActiveOnly] = useState(false);
+
+  const searchTerm = query.trim().toLowerCase();
+  const visibleApplications = applications.filter((app) =>
+    (!activeOnly || (app.status !== "rejected" && app.status !== "archived"))
+    && (!needsAttention || isFollowUpDue(app) || isApplicationStale(app))
+    && (!searchTerm || [app.company, app.roleTitle, app.location, app.notes]
+      .some((field) => field?.toLowerCase().includes(searchTerm)))
+  );
 
   const metrics = useMemo(() => {
     const active = applications.filter(
@@ -84,7 +99,7 @@ export default function BoardPage() {
     const created = await createApplication({
       company: company.trim(),
       roleTitle: roleTitle.trim(),
-      jobUrl: jobUrl.trim() || undefined,
+      jobUrl: getSafeHttpUrl(jobUrl) ?? undefined,
       jobSpecText: jobSpecText.trim(),
       status: "drafting",
     });
@@ -223,11 +238,35 @@ export default function BoardPage() {
           </Card>
         </div>
 
+        <search aria-label="Filter applications" className="flex flex-wrap items-center gap-4">
+          <Input
+            aria-label="Search applications"
+            placeholder="Search by company, role, location or notes"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            className="w-full sm:max-w-sm"
+          />
+          <div className="flex items-center gap-2">
+            <Switch id="board-attention" checked={needsAttention} onCheckedChange={setNeedsAttention} />
+            <Label htmlFor="board-attention">Needs attention</Label>
+          </div>
+          <div className="flex items-center gap-2">
+            <Switch id="board-active" checked={activeOnly} onCheckedChange={setActiveOnly} />
+            <Label htmlFor="board-active">Active only</Label>
+          </div>
+          <Button
+            variant="outline"
+            onClick={() => downloadTextFile("cv-spruce-applications.csv", applicationsToCsv(visibleApplications), "text/csv")}
+          >
+            Export CSV
+          </Button>
+        </search>
+
         {/* Kanban Columns */}
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {BOARD_COLUMNS.map((colStatus) => {
             const meta = APPLICATION_STATUS_META.find((m) => m.id === colStatus)!;
-            const colItems = applications.filter((a) =>
+            const colItems = visibleApplications.filter((a) =>
               colStatus === "archived"
                 ? a.status === "archived" || a.status === "rejected"
                 : a.status === colStatus
