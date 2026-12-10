@@ -46,7 +46,7 @@ interface FileUploadProps {
   onSelectCV?: (cv: SavedCV) => void;
   onDeleteCV?: (name: string) => void;
   fileName?: string | null;
-  selectedModel: ModelType;
+  selectedModel?: ModelType;
 }
 
 /** Drag-and-drop file upload with text extraction */
@@ -137,10 +137,12 @@ const FileUpload = ({
         <p className="mb-2 text-xs text-muted-foreground">{description}</p>
       )}
 
-      <p className="mb-2 text-xs text-muted-foreground">
-        Your CV is stored locally in your browser. It is sent to the {MODEL_PROVIDER_NAMES[selectedModel]} API for processing but
-        is not stored on our servers.
-      </p>
+      {selectedModel && (
+        <p className="mb-2 text-xs text-muted-foreground">
+          Your CV is stored locally in your browser. It is sent to the {MODEL_PROVIDER_NAMES[selectedModel]} API for processing but
+          is not stored on our servers.
+        </p>
+      )}
 
       {fileName ? (
         <motion.div

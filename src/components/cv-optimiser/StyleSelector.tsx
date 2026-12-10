@@ -1,4 +1,4 @@
-import { memo, useCallback } from "react";
+import { memo, useCallback, type Dispatch, type SetStateAction } from "react";
 import { Info } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import {
@@ -32,7 +32,7 @@ export const StyleSelector = memo(({
   setSelectedStyles,
 }: {
   selectedStyles: TailorStyle[];
-  setSelectedStyles: (value: TailorStyle[]) => void;
+  setSelectedStyles: Dispatch<SetStateAction<TailorStyle[]>>;
 }) => {
   const toggleStyle = useCallback((id: TailorStyle) => {
     setSelectedStyles(prevStyles =>

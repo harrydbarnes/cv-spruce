@@ -10,7 +10,7 @@ interface TailorSectionProps {
   keywords: string;
   setKeywords: (value: string) => void;
   selectedStyles: TailorStyle[];
-  setSelectedStyles: (value: TailorStyle[]) => void;
+  setSelectedStyles: React.Dispatch<React.SetStateAction<TailorStyle[]>>;
   coverLetterStyle: CoverLetterStyle;
   setCoverLetterStyle: (value: CoverLetterStyle) => void;
   apiWorkload: ApiWorkload;

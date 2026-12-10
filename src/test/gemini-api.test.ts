@@ -37,11 +37,11 @@ describe('callGeminiApi', () => {
       ],
     };
 
-    vi.mocked(global.fetch).mockResolvedValue({
-      ok: true,
-      json: async () => mockResponse,
-      text: async () => '',
-    });
+    vi.mocked(global.fetch).mockResolvedValue(
+      new Response(JSON.stringify(mockResponse), {
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    );
 
     await callGeminiApi(apiKey, cvText, jobSpecText);
 
