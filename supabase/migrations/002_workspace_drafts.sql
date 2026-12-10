@@ -7,8 +7,8 @@ create table if not exists public.workspace_drafts (
   updated_at timestamptz not null default now(),
   primary key (user_id, draft_key),
   constraint supported_draft_key check (
-    draft_key ~ '^cv-spruce-batch-(jobs|groups|results|saved)-v1$'
-    or draft_key ~ '^cv-spruce-form-(questions|instructions|tone|answers)-[a-zA-Z0-9_-]+$'
+    draft_key ~ '^cv-spruce-batch-(workspace|jobs|groups|results|saved)-v1$'
+    or draft_key ~ '^cv-spruce-form-(draft|questions|instructions|tone|answers)-[a-zA-Z0-9_-]+$'
   )
 );
 alter table public.workspace_drafts enable row level security;

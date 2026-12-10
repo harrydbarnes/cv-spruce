@@ -17,7 +17,8 @@ const KEYS = {
   lastActiveAt: "cv-spruce-last-active-at",
 } as const;
 
-const DRAFT_KEYS = /^(cv-spruce-batch-(jobs|groups|results|saved)-v1|cv-spruce-form-(questions|instructions|tone|answers)-[a-zA-Z0-9_-]+)$/;
+const DRAFT_KEYS =
+  /^(cv-spruce-batch-(workspace|jobs|groups|results|saved)-v1|cv-spruce-form-(draft|questions|instructions|tone|answers)-[a-zA-Z0-9_-]+)$/;
 
 function safeParse(raw: string | null): unknown {
   if (!raw) return null;
@@ -28,12 +29,47 @@ function safeParse(raw: string | null): unknown {
   }
 }
 
-export function createWorkspaceBackup(): WorkspaceBackupV1 {
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+function isValidDraftEntry(key: string, value: unknown): boolean {
+  if (!DRAFT_KEYS.test(key)) return false;
+  if (key === "cv-spruce-batch-workspace-v1") {
+    return isPlainObject(value) && Array.isArray(value.jobs);
+  }
+  if (key.startsWith("cv-spruce-form-draft-")) {
+    return isPlainObject(value) && Array.isArray(value.questions);
+  }
+  if (key.includes("instructions-") || key.includes("tone-")) {
+    return typeof value === "string";
+  }
+  if (key.includes("results-v1")) {
+    return isPlainObject(value);
+  }
+  return Array.isArray(value);
+}
+
+export function createWorkspaceBackup(userId?: string): WorkspaceBackupV1 {
   const drafts: Record<string, unknown> = {};
+  const userPrefix = userId ? `cv-spruce-draft-${userId}-` : "";
+
   for (let i = 0; i < localStorage.length; i++) {
     const key = localStorage.key(i);
-    if (key && DRAFT_KEYS.test(key)) { const value = safeParse(localStorage.getItem(key)); if (value !== null) drafts[key] = value; }
+    if (!key) continue;
+    if (userPrefix) {
+      if (!key.startsWith(userPrefix)) continue;
+      const draftKey = key.slice(userPrefix.length);
+      if (DRAFT_KEYS.test(draftKey)) {
+        const value = safeParse(localStorage.getItem(key));
+        if (value !== null) drafts[draftKey] = value;
+      }
+    } else if (DRAFT_KEYS.test(key)) {
+      const value = safeParse(localStorage.getItem(key));
+      if (value !== null) drafts[key] = value;
+    }
   }
+
   return {
     schemaVersion: 1,
     exportedAt: new Date().toISOString(),
@@ -46,8 +82,8 @@ export function createWorkspaceBackup(): WorkspaceBackupV1 {
   };
 }
 
-export function downloadWorkspaceBackup(): string {
-  const backup = createWorkspaceBackup();
+export function downloadWorkspaceBackup(userId?: string): string {
+  const backup = createWorkspaceBackup(userId);
   const dateStamp = new Date().toISOString().slice(0, 10);
   const filename = `cv-spruce-backup-${dateStamp}.json`;
   const blob = new Blob([JSON.stringify(backup, null, 2)], {
@@ -103,9 +139,10 @@ export function restoreWorkspaceBackup(rawJson: string): {
   if (parsed.drafts && typeof parsed.drafts === "object" && !Array.isArray(parsed.drafts)) {
     let count = 0;
     for (const [key, value] of Object.entries(parsed.drafts)) {
-      if (!DRAFT_KEYS.test(key)) continue;
-      const valid = key.includes("instructions-") || key.includes("tone-") ? typeof value === "string" : key.includes("results-v1") ? value !== null && typeof value === "object" && !Array.isArray(value) : Array.isArray(value);
-      if (valid) { localStorage.setItem(key, JSON.stringify(value)); count++; }
+      if (isValidDraftEntry(key, value)) {
+        localStorage.setItem(key, JSON.stringify(value));
+        count++;
+      }
     }
     if (count) restoredSections.push(`${count} Draft sections`);
   }

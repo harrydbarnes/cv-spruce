@@ -1,4 +1,4 @@
-import { useState, useMemo, useRef } from "react";
+import { useState, useMemo, useRef, useCallback } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import {
   ArrowLeft,
@@ -39,6 +39,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { DraftSyncBanner } from "@/components/DraftSyncBanner";
 import { useLocalDraft } from "@/hooks/use-local-draft";
 import { useApplications } from "@/hooks/use-applications";
 import { useCareerProfile } from "@/hooks/use-career-profile";
@@ -75,6 +76,43 @@ const callers = {
   claude: callClaudeApi,
 };
 
+interface ApplicationFormDraft {
+  questions: Array<{ id: string; question: string; details: string }>;
+  instructions: string;
+  tone: "concise" | "detailed";
+  answers: Array<{ id: string; question: string; answer: string; keyPointsUsed: string[] }>;
+}
+
+const INITIAL_FORM_DRAFT: ApplicationFormDraft = {
+  questions: [{ id: "question-1", question: "", details: "" }],
+  instructions: "",
+  tone: "concise",
+  answers: [],
+};
+
+function readLegacyFormDraft(id?: string): ApplicationFormDraft | null {
+  if (!id) return null;
+  try {
+    const rawQ = localStorage.getItem(`cv-spruce-form-questions-${id}`);
+    const rawI = localStorage.getItem(`cv-spruce-form-instructions-${id}`);
+    const rawT = localStorage.getItem(`cv-spruce-form-tone-${id}`);
+    const rawA = localStorage.getItem(`cv-spruce-form-answers-${id}`);
+    if (rawQ === null && rawI === null && rawT === null && rawA === null) return null;
+    const questions = rawQ ? (JSON.parse(rawQ) as ApplicationFormDraft["questions"]) : INITIAL_FORM_DRAFT.questions;
+    const instructions = rawI ? (JSON.parse(rawI) as string) : "";
+    const tone = rawT ? (JSON.parse(rawT) as "concise" | "detailed") : "concise";
+    const answers = rawA ? (JSON.parse(rawA) as ApplicationFormDraft["answers"]) : [];
+    return {
+      questions: Array.isArray(questions) && questions.length > 0 ? questions : INITIAL_FORM_DRAFT.questions,
+      instructions: typeof instructions === "string" ? instructions : "",
+      tone: tone === "detailed" ? "detailed" : "concise",
+      answers: Array.isArray(answers) ? answers : [],
+    };
+  } catch {
+    return null;
+  }
+}
+
 export default function ApplicationDetailPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
@@ -104,12 +142,54 @@ export default function ApplicationDetailPage() {
   const [refining, setRefining] = useState(false);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
-  // Custom ATS Form Question Drafter state
-  const [formQuestions, setFormQuestions, questionsSaveError] = useLocalDraft(`cv-spruce-form-questions-${id}`, [{ id: crypto.randomUUID(), question: "", details: "" }]);
-  const [formInstructions, setFormInstructions, instructionsSaveError] = useLocalDraft(`cv-spruce-form-instructions-${id}`, "");
-  const [formTone, setFormTone, toneSaveError] = useLocalDraft<"concise" | "detailed">(`cv-spruce-form-tone-${id}`, "concise");
+  // Custom ATS Form Question Drafter state (atomic workspace draft)
+  const readLegacy = useCallback(() => readLegacyFormDraft(id), [id]);
+  const [formDraft, setFormDraft, formDraftError, formDraftSync] = useLocalDraft<ApplicationFormDraft>(
+    `cv-spruce-form-draft-${id}`,
+    INITIAL_FORM_DRAFT,
+    { readLegacyGuest: readLegacy }
+  );
+  const formQuestions = formDraft.questions;
+  const formInstructions = formDraft.instructions;
+  const formTone = formDraft.tone;
+  const draftedAnswers = formDraft.answers;
+  const setFormQuestions = useCallback(
+    (updater: React.SetStateAction<ApplicationFormDraft["questions"]>) => {
+      setFormDraft((prev) => ({
+        ...prev,
+        questions: typeof updater === "function" ? updater(prev.questions) : updater,
+      }));
+    },
+    [setFormDraft]
+  );
+  const setFormInstructions = useCallback(
+    (updater: React.SetStateAction<string>) => {
+      setFormDraft((prev) => ({
+        ...prev,
+        instructions: typeof updater === "function" ? updater(prev.instructions) : updater,
+      }));
+    },
+    [setFormDraft]
+  );
+  const setFormTone = useCallback(
+    (updater: React.SetStateAction<"concise" | "detailed">) => {
+      setFormDraft((prev) => ({
+        ...prev,
+        tone: typeof updater === "function" ? updater(prev.tone) : updater,
+      }));
+    },
+    [setFormDraft]
+  );
+  const setDraftedAnswers = useCallback(
+    (updater: React.SetStateAction<ApplicationFormDraft["answers"]>) => {
+      setFormDraft((prev) => ({
+        ...prev,
+        answers: typeof updater === "function" ? updater(prev.answers) : updater,
+      }));
+    },
+    [setFormDraft]
+  );
   const [draftingAnswer, setDraftingAnswer] = useState(false);
-  const [draftedAnswers, setDraftedAnswers, answersSaveError] = useLocalDraft<Array<{ id: string; question: string; answer: string; keyPointsUsed: string[] }>>(`cv-spruce-form-answers-${id}`, []);
 
   // Interactive Mock Interview state
   const [mockIdx, setMockIdx] = useState(0);
@@ -969,17 +1049,17 @@ export default function ApplicationDetailPage() {
                       Application Form Question Drafter
                     </CardTitle>
                     <CardDescription className="text-xs">
-                      Paste the questions from the application form, including any guidance or word limits. Bruce uses your career profile and job details to draft answers. Review each answer before submitting it. Questions and answers are saved on this device. When signed in, drafts also attempt to sync; any sync problems are shown here.
+                      Paste the questions from the application form, including any guidance or word limits. Bruce uses your career profile and job details to draft answers. Review each answer before submitting it. Questions and answers are saved on this device. When signed in, drafts also sync as one workspace; any sync problems are shown here.
                     </CardDescription>
                   </CardHeader>
                   <CardContent className="space-y-4">
-                    {(questionsSaveError || instructionsSaveError || answersSaveError || toneSaveError) && <p role="alert" className="text-sm text-destructive">{questionsSaveError || instructionsSaveError || answersSaveError || toneSaveError}</p>}
+                    <DraftSyncBanner error={formDraftError} sync={formDraftSync} />
                     <form onSubmit={handleDraftFormAnswer} className="space-y-3">
                       {formQuestions.map((item, index) => (
                         <div key={item.id} className="space-y-2 rounded-lg border border-border p-3">
                           <div className="flex items-center justify-between gap-2">
                             <Label htmlFor={`form-question-${item.id}`}>Question {index + 1}</Label>
-                            {formQuestions.length > 1 && <Button type="button" variant="ghost" size="sm" disabled={draftingAnswer} onClick={() => { setFormQuestions(current => current.filter(q => q.id !== item.id)); setDraftedAnswers(current => current.filter(answer => answer.id !== item.id)); }}>Remove</Button>}
+                            {formQuestions.length > 1 && <Button type="button" variant="ghost" size="sm" disabled={draftingAnswer} onClick={() => setFormDraft(current => ({ ...current, questions: current.questions.filter(q => q.id !== item.id), answers: current.answers.filter(answer => answer.id !== item.id) }))}>Remove</Button>}
                           </div>
                           <Textarea id={`form-question-${item.id}`} rows={2} placeholder="Paste the application question" value={item.question} disabled={draftingAnswer} className="bg-background text-sm" onChange={e => setFormQuestions(current => current.map(q => q.id === item.id ? { ...q, question: e.target.value } : q))} />
                           <Label htmlFor={`form-details-${item.id}`} className="text-xs">Question details or word limit (optional)</Label>

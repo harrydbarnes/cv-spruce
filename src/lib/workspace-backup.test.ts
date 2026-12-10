@@ -26,15 +26,23 @@ describe("workspace-backup", () => {
   });
 
   it("backs up and restores drafts without exporting unrelated data or API keys", () => {
-    localStorage.setItem("cv-spruce-form-answers-app-1", JSON.stringify([{ answer: "Saved" }]));
-    localStorage.setItem("cv-spruce-batch-jobs-v1", JSON.stringify([{ id: "job" }]));
+    localStorage.setItem("cv-spruce-form-draft-app-1", JSON.stringify({ questions: [{ id: "q1", question: "Why?", details: "" }], instructions: "", tone: "concise", answers: [{ id: "q1", question: "Why?", answer: "Saved", keyPointsUsed: [] }] }));
+    localStorage.setItem("cv-spruce-batch-workspace-v1", JSON.stringify({ jobs: [{ id: "job" }], groups: [], results: {}, saved: [] }));
     localStorage.setItem("gemini-key", "secret");
     const backup = createWorkspaceBackup();
     expect(JSON.stringify(backup)).not.toContain("secret");
     localStorage.clear();
     restoreWorkspaceBackup(JSON.stringify(backup));
-    expect(JSON.parse(localStorage.getItem("cv-spruce-form-answers-app-1") || "[]")[0].answer).toBe("Saved");
-    expect(JSON.parse(localStorage.getItem("cv-spruce-batch-jobs-v1") || "[]")[0].id).toBe("job");
+    expect(JSON.parse(localStorage.getItem("cv-spruce-form-draft-app-1") || "{}").answers[0].answer).toBe("Saved");
+    expect(JSON.parse(localStorage.getItem("cv-spruce-batch-workspace-v1") || "{}").jobs[0].id).toBe("job");
+  });
+
+  it("exports only the signed-in user's account-scoped drafts", () => {
+    localStorage.setItem("cv-spruce-draft-user-1-cv-spruce-batch-workspace-v1", JSON.stringify({ jobs: [{ id: "u1-job" }], groups: [], results: {}, saved: [] }));
+    localStorage.setItem("cv-spruce-draft-user-2-cv-spruce-batch-workspace-v1", JSON.stringify({ jobs: [{ id: "u2-job" }], groups: [], results: {}, saved: [] }));
+    const backup = createWorkspaceBackup("user-1");
+    expect(JSON.stringify(backup.drafts)).toContain("u1-job");
+    expect(JSON.stringify(backup.drafts)).not.toContain("u2-job");
   });
 
   it("rejects invalid JSON or wrong schema version", () => {
