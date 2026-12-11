@@ -503,6 +503,19 @@ export function useLocalDraft<T>(
     setHydrateTick((t) => t + 1);
   }, []);
 
+  useEffect(() => {
+    if (!currentUser || !supabase || conflict || !SUPPORTED_DRAFT_KEY.test(key)) return;
+    const refresh = () => {
+      if (document.visibilityState === "visible") retrySync();
+    };
+    window.addEventListener("online", retrySync);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      window.removeEventListener("online", retrySync);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [currentUser, conflict, key, retrySync]);
+
   const syncControls: DraftSyncControls<T> = {
     conflict: conflict !== null,
     hasCloudCopy: Boolean(conflict && conflict.cloudContent !== null && conflict.cloudRevision),

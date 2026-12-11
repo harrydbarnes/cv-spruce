@@ -1,3 +1,4 @@
+import { accountKey } from "@/lib/account-storage";
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/lib/supabase";
@@ -10,10 +11,10 @@ import {
 
 const LOCAL_STORAGE_KEY = "cv-spruce-career-profile-v1";
 
-function loadLocalProfile(): CareerProfile {
+function loadLocalProfile(userId?: string): CareerProfile {
   if (typeof window === "undefined") return EMPTY_CAREER_PROFILE;
   try {
-    const raw = localStorage.getItem(LOCAL_STORAGE_KEY);
+    const raw = localStorage.getItem(accountKey(LOCAL_STORAGE_KEY, userId));
     if (!raw) return EMPTY_CAREER_PROFILE;
     const parsed = JSON.parse(raw) as Partial<CareerProfile>;
     return {
@@ -27,10 +28,10 @@ function loadLocalProfile(): CareerProfile {
   }
 }
 
-function saveLocalProfile(profile: CareerProfile) {
+function saveLocalProfile(profile: CareerProfile, userId?: string) {
   if (typeof window === "undefined") return;
   try {
-    localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(profile));
+    localStorage.setItem(accountKey(LOCAL_STORAGE_KEY, userId), JSON.stringify(profile));
   } catch {
     // Ignore storage quota errors
   }
@@ -38,7 +39,7 @@ function saveLocalProfile(profile: CareerProfile) {
 
 export function useCareerProfile() {
   const { user } = useAuth();
-  const [profile, setProfile] = useState<CareerProfile>(() => loadLocalProfile());
+  const [profile, setProfile] = useState<CareerProfile>(() => loadLocalProfile(user?.id));
   const profileRef = useRef(profile);
   const pendingWrite = useRef(Promise.resolve());
   const [loading, setLoading] = useState<boolean>(false);
@@ -77,10 +78,10 @@ export function useCareerProfile() {
           };
           profileRef.current = hydrated;
           setProfile(hydrated);
-          saveLocalProfile(hydrated);
+          saveLocalProfile(hydrated, user?.id);
         } else {
           // Migrate existing local profile up to cloud if it has content
-          const local = loadLocalProfile();
+          const local = loadLocalProfile(user?.id);
           if (calculateProfileStrength(local).score > 0) {
             void supabase.from("career_profiles").upsert(
               {
@@ -114,7 +115,7 @@ export function useCareerProfile() {
       const nextProfile = typeof updater === "function" ? updater(current) : updater;
       if (nextProfile === current) return;
       profileRef.current = nextProfile;
-      saveLocalProfile(nextProfile);
+      saveLocalProfile(nextProfile, user?.id);
       setProfile(nextProfile);
 
       const client = supabase;
@@ -179,7 +180,7 @@ export function useCareerProfile() {
 
   const [lastActiveAt, setLastActiveAt] = useState<string>(() => {
     if (typeof window === "undefined") return new Date().toISOString();
-    return localStorage.getItem("cv-spruce-last-active-at") || new Date().toISOString();
+    return localStorage.getItem(accountKey("cv-spruce-last-active-at", user?.id)) || new Date().toISOString();
   });
 
   const touchActivity = useCallback(async () => {
@@ -190,7 +191,7 @@ export function useCareerProfile() {
 
     setLastActiveAt(nowIso);
     if (typeof window !== "undefined") {
-      localStorage.setItem("cv-spruce-last-active-at", nowIso);
+      localStorage.setItem(accountKey("cv-spruce-last-active-at", user?.id), nowIso);
     }
 
     if (shouldWriteCloud && user && supabase) {

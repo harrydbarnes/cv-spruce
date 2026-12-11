@@ -13,6 +13,9 @@ export type ApplicationStatus =
   | "archived";
 
 export interface CvVersionSnapshot {
+  sent?: boolean;
+  reachedInterview?: boolean;
+  strategy?: string;
   id: string;
   label: string;
   tailoredCv: string;
@@ -535,6 +538,7 @@ ${escapeXml(params.jobSpecText.slice(0, 5000))}
 }
 
 export interface MockInterviewEvaluation {
+  followUp?: string;
   score: number;
   strengths: string[];
   improvements: string[];
@@ -562,6 +566,7 @@ Use UK English spelling. Be constructive, specific, and never invent metrics not
 Return JSON:
 {
   "score": 8,
+  "followUp": "Ask one short interviewer question probing a specific gap in this answer. Do not give away the answer.",
   "strengths": ["1-2 concrete things that worked well"],
   "improvements": ["1-2 specific gaps or STAR improvements"],
   "refinedAnswer": "A tightened, natural 1-paragraph version they can use"
@@ -583,7 +588,7 @@ ${escapeXml(params.masterProfileText)}
 ${escapeXml(params.jobSpecText.slice(0, 4000))}
 </job_specification>`;
 
-  return callStructuredAi<MockInterviewEvaluation>({
+  const result = await callStructuredAi<MockInterviewEvaluation>({
     provider: params.provider,
     modelId: params.modelId,
     thinkingLevel: params.thinkingLevel,
@@ -592,6 +597,17 @@ ${escapeXml(params.jobSpecText.slice(0, 4000))}
     userPrompt,
     temperature: 0.4,
   });
+  const strings = (value: unknown) => Array.isArray(value) ? value.filter(s => typeof s === "string") : [];
+  if (!Number.isFinite(result.score) || typeof result.refinedAnswer !== "string") {
+    throw new Error("Incomplete interview feedback. Please try again.");
+  }
+  return {
+    score: Math.max(0, Math.min(10, Math.round(result.score))),
+    strengths: strings(result.strengths), improvements: strings(result.improvements),
+    refinedAnswer: result.refinedAnswer,
+    followUp: typeof result.followUp === "string" && result.followUp.trim()
+      ? result.followUp.trim() : "How did you measure the impact of your own contribution?",
+  };
 }
 
 export interface UkSalaryCoachPlan {

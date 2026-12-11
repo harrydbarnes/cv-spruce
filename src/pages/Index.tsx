@@ -1,3 +1,5 @@
+import { useAuth } from "@/contexts/AuthContext";
+import { accountKey } from "@/lib/account-storage";
 import { Textarea } from "@/components/ui/textarea";
 import { getModelOptionLabel } from "@/lib/constants";
 import { JobPreferenceWarnings } from "@/components/cv-optimiser/JobPreferenceWarnings";
@@ -65,6 +67,7 @@ const apiCallers: Record<ModelType, ApiCaller> = {
 };
 
 const Index = () => {
+  const { user } = useAuth();
   const {
     provider: selectedModel,
     modelId: selectedModelId,
@@ -90,7 +93,7 @@ const Index = () => {
   const [savedCVs, setSavedCVs] = useState<SavedCV[]>(() => {
     if (typeof window === "undefined") return [];
     try {
-      const saved = localStorage.getItem("saved-cvs");
+      const saved = localStorage.getItem(accountKey("saved-cvs", user?.id));
       return saved ? JSON.parse(saved) : [];
     } catch {
       return [];
@@ -98,7 +101,7 @@ const Index = () => {
   });
   const [saveCV, setSaveCV] = useState(() => {
     if (typeof window === "undefined") return false;
-    return localStorage.getItem("save-cv-pref") === "true";
+    return localStorage.getItem(accountKey("save-cv-pref", user?.id)) === "true";
   });
   const [editingCv, setEditingCv] = useState(false);
   const [cvDraft, setCvDraft] = useState("");
@@ -106,7 +109,7 @@ const Index = () => {
   const [currentFileName, setCurrentFileName] = useState<string | null>(null);
   const [rememberJobSpec, setRememberJobSpec] = useState(() => {
     if (typeof window === "undefined") return false;
-    return localStorage.getItem("remember-job-spec") === "true";
+    return localStorage.getItem(accountKey("remember-job-spec", user?.id)) === "true";
   });
   const [params] = useSearchParams();
   // Web Share providers may put a URL in text when they omit the URL field.
@@ -124,8 +127,8 @@ const Index = () => {
   const [jobSpecText, setJobSpecText] = useState(() => {
     if (clip.spec || clip.url) return clip.spec;
     if (typeof window === "undefined") return "";
-    const shouldRemember = localStorage.getItem("remember-job-spec") === "true";
-    return shouldRemember ? localStorage.getItem("saved-job-spec") || "" : "";
+    const shouldRemember = localStorage.getItem(accountKey("remember-job-spec", user?.id)) === "true";
+    return shouldRemember ? localStorage.getItem(accountKey("saved-job-spec", user?.id)) || "" : "";
   });
   const debouncedJobSpecText = useDebounce(jobSpecText, 500);
   const [keywords, setKeywords] = useState("");
@@ -150,25 +153,25 @@ const Index = () => {
 
 
   useEffect(() => {
-    localStorage.setItem("save-cv-pref", String(saveCV));
+    localStorage.setItem(accountKey("save-cv-pref", user?.id), String(saveCV));
     if (!saveCV) {
-      localStorage.removeItem("saved-cvs");
+      localStorage.removeItem(accountKey("saved-cvs", user?.id));
       setSavedCVs([]);
     }
-  }, [saveCV]);
+  }, [saveCV, user?.id]);
 
   useEffect(() => {
-    localStorage.setItem("saved-cvs", JSON.stringify(savedCVs));
-  }, [savedCVs]);
+    localStorage.setItem(accountKey("saved-cvs", user?.id), JSON.stringify(savedCVs));
+  }, [savedCVs, user?.id]);
 
   useEffect(() => {
-    localStorage.setItem("remember-job-spec", String(rememberJobSpec));
+    localStorage.setItem(accountKey("remember-job-spec", user?.id), String(rememberJobSpec));
     if (rememberJobSpec) {
-      localStorage.setItem("saved-job-spec", debouncedJobSpecText);
+      localStorage.setItem(accountKey("saved-job-spec", user?.id), debouncedJobSpecText);
     } else {
-      localStorage.removeItem("saved-job-spec");
+      localStorage.removeItem(accountKey("saved-job-spec", user?.id));
     }
-  }, [debouncedJobSpecText, rememberJobSpec]);
+  }, [debouncedJobSpecText, rememberJobSpec, user?.id]);
 
   useEffect(() => {
     if (saveCV && savedCVs.length > 0 && !cvText && !currentFileName) {

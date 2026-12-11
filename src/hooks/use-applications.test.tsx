@@ -133,7 +133,7 @@ describe("useApplications write ordering and hydration", () => {
     mockAppState.selectDeferred = { promise, resolve: resolveSelect };
 
     localStorage.setItem(
-      "cv-spruce-applications-v1",
+      "cv-spruce-account-user-1:cv-spruce-applications-v1",
       JSON.stringify([
         {
           id: "app-1",

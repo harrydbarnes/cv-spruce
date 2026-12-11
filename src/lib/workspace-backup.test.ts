@@ -52,3 +52,13 @@ describe("workspace-backup", () => {
     );
   });
 });
+
+it("keeps guest and other accounts out of a signed-in backup", () => {
+  localStorage.clear();
+  localStorage.setItem("cv-spruce-career-profile-v1", JSON.stringify({ summary: "guest" }));
+  localStorage.setItem("cv-spruce-account-a:cv-spruce-career-profile-v1", JSON.stringify({ summary: "mine" }));
+  localStorage.setItem("cv-spruce-account-b:cv-spruce-applications-v1", JSON.stringify([{ company: "private" }]));
+  expect(createWorkspaceBackup("a").careerProfile).toEqual({ summary: "mine" });
+  expect(createWorkspaceBackup("a").applications).toBeNull();
+  expect(createWorkspaceBackup().careerProfile).toEqual({ summary: "guest" });
+});

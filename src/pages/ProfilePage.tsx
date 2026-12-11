@@ -85,6 +85,11 @@ export default function ProfilePage() {
   const [locationInput, setLocationInput] = useState("");
   const [dealbreakerInput, setDealbreakerInput] = useState("");
 
+  const evidence = Array.isArray(draft.preferences.evidence) ? draft.preferences.evidence : [];
+  const setEvidence = (items: typeof evidence) => setDraft(prev => ({
+    ...prev, preferences: { ...prev.preferences, evidence: items },
+  }));
+
   const handleSave = async () => {
     await updateProfile(draft);
     toast({
@@ -784,6 +789,39 @@ export default function ProfilePage() {
             </div>
           </CardContent>
         </Card>
+
+        <section className="space-y-4 rounded-xl border bg-card p-5" aria-label="Evidence library">
+          <h2 className="text-lg font-semibold">Evidence library</h2>
+          <p className="text-sm text-muted-foreground">Keep examples for your CV and interviews. Confirm each example and save your profile to include it when Bruce uses your Master Profile. Editing an example resets confirmation.</p>
+          {evidence.map((item, index) => (
+            <fieldset key={item.id} className="space-y-3 rounded-lg border p-4">
+              <legend className="px-1 text-sm font-semibold">Example {index + 1}</legend>
+              {(["context", "action", "result"] as const).map(field => (
+                <label key={field} className="block text-sm">
+                  {{context: "Role or project", action: "What you personally did", result: "What changed and how you know"}[field]}
+                  <Input className="mt-1" maxLength={500} value={item[field]} onChange={e => setEvidence(evidence.map(row =>
+                    row.id === item.id ? { ...row, [field]: e.target.value, verified: false } : row
+                  ))} />
+                </label>
+              ))}
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <label className="flex items-center gap-2 text-sm">
+                  <input type="checkbox" checked={item.verified}
+                    disabled={![item.context, item.action, item.result].every(v => v?.trim())}
+                    onChange={e => setEvidence(evidence.map(row => row.id === item.id ? { ...row, verified: e.target.checked } : row))} />
+                  I confirm these facts
+                </label>
+                <Button type="button" variant="ghost" onClick={() => setEvidence(evidence.filter(row => row.id !== item.id))}>Remove example</Button>
+              </div>
+            </fieldset>
+          ))}
+          <div className="flex flex-wrap gap-2">
+            <Button type="button" variant="outline" onClick={() => setEvidence([...evidence, {
+              id: crypto.randomUUID(), context: "", action: "", result: "", verified: false,
+            }])}>Add achievement</Button>
+            <Button type="button" onClick={handleSave}>Save profile and evidence</Button>
+          </div>
+        </section>
 
         {/* Experience */}
         <Card className="border-border bg-card">

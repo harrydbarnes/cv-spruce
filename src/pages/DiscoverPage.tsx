@@ -1,3 +1,6 @@
+import { useAuth } from "@/contexts/AuthContext";
+import { accountKey } from "@/lib/account-storage";
+import { titleSignals } from "@/lib/outcomes";
 import { findMatchingApplication } from "@/lib/application-utils";
 import { useState, useMemo, useEffect, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
@@ -98,6 +101,7 @@ export default function DiscoverPage() {
   } = useJobDiscovery(profile, (signal) => {
     void recordFeedbackSignal(signal);
   });
+  const { user } = useAuth();
   const { applications, createApplication } = useApplications();
   const addingJob = useRef(new Set<string>());
   const [passReasonsJobId, setPassReasonsJobId] = useState<string | null>(null);
@@ -110,13 +114,13 @@ export default function DiscoverPage() {
   const [newRemoteOnly, setNewRemoteOnly] = useState(false);
 
   const [adzunaAppId, setAdzunaAppId] = useState(() =>
-    typeof window !== "undefined" ? readBoardKey(ADZUNA_APP_ID_KEY) || "" : ""
+    typeof window !== "undefined" ? readBoardKey(accountKey(ADZUNA_APP_ID_KEY, user?.id)) || "" : ""
   );
   const [adzunaAppKey, setAdzunaAppKey] = useState(() =>
-    typeof window !== "undefined" ? readBoardKey(ADZUNA_APP_KEY_KEY) || "" : ""
+    typeof window !== "undefined" ? readBoardKey(accountKey(ADZUNA_APP_KEY_KEY, user?.id)) || "" : ""
   );
   const [reedApiKey, setReedApiKey] = useState(() =>
-    typeof window !== "undefined" ? readBoardKey(REED_API_KEY_KEY) || "" : ""
+    typeof window !== "undefined" ? readBoardKey(accountKey(REED_API_KEY_KEY, user?.id)) || "" : ""
   );
 
   const [filterText, setFilterText] = useState("");
@@ -132,8 +136,8 @@ export default function DiscoverPage() {
   const isUkBoard = newSource === "adzuna" || newSource === "reed";
 
   const saveAdzunaKeys = () => {
-    sessionStorage.setItem(ADZUNA_APP_ID_KEY, adzunaAppId.trim());
-    sessionStorage.setItem(ADZUNA_APP_KEY_KEY, adzunaAppKey.trim());
+    sessionStorage.setItem(accountKey(ADZUNA_APP_ID_KEY, user?.id), adzunaAppId.trim());
+    sessionStorage.setItem(accountKey(ADZUNA_APP_KEY_KEY, user?.id), adzunaAppKey.trim());
     toast({
       title: "Adzuna UK Keys Saved",
       description: "Saved for this tab only for UK job board searches.",
@@ -141,7 +145,7 @@ export default function DiscoverPage() {
   };
 
   const saveReedKey = () => {
-    sessionStorage.setItem(REED_API_KEY_KEY, reedApiKey.trim());
+    sessionStorage.setItem(accountKey(REED_API_KEY_KEY, user?.id), reedApiKey.trim());
     toast({
       title: "Reed.co.uk Key Saved",
       description: "Saved for this tab only for Reed UK searches.",
@@ -294,9 +298,11 @@ export default function DiscoverPage() {
     });
   };
 
+  const [personalise, setPersonalise] = useState(true);
+  const signals = useMemo(() => titleSignals(jobs, applications), [jobs, applications]);
   const visibleJobs = useMemo(() => {
     const q = filterText.trim().toLowerCase();
-    return jobs.filter((job) => {
+    const filtered = jobs.filter((job) => {
       if (hideDisliked && (job.feedback === "disliked" || job.feedback === "hidden")) return false;
       if (onlyRemote && !job.remote) return false;
       if (!q) return true;
@@ -304,7 +310,10 @@ export default function DiscoverPage() {
         .toLowerCase()
         .includes(q);
     });
-  }, [jobs, filterText, onlyRemote, hideDisliked]);
+    if (!personalise) return filtered;
+    const rank = (job: DiscoveredJob) => (job.matchScore ?? 0) + signals(job.title).adjustment;
+    return filtered.sort((a, b) => rank(b) - rank(a));
+  }, [jobs, filterText, onlyRemote, hideDisliked, personalise, signals]);
 
   return (
     <div className="min-h-screen bg-background">
@@ -596,6 +605,12 @@ export default function DiscoverPage() {
           {/* Feed Results (shown first on mobile, right 2 columns on desktop) */}
           <div className="order-1 space-y-4 lg:order-2 lg:col-span-2">
             {/* Filter bar */}
+            <label className="flex items-start gap-2 text-sm">
+              <input type="checkbox" checked={personalise} onChange={e => setPersonalise(e.target.checked)} className="mt-1" />
+              <span>Personalise order using saves, passes and application outcomes
+                <span className="block text-xs text-muted-foreground">Shared title words move ranking by up to five points. Match scores stay unchanged.</span>
+              </span>
+            </label>
             <search aria-label="Filter discovered jobs" className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-card p-3">
               <Input
                 aria-label="Filter discovered roles"
@@ -646,6 +661,7 @@ export default function DiscoverPage() {
               <div className="space-y-3">
                 <h2 className="sr-only">Matching Roles</h2>
                 {visibleJobs.map((job) => {
+                  const signal = signals(job.title);
                   const safeJobUrl = getSafeHttpUrl(job.url);
                   const existing = findMatchingApplication(job, applications);
                   const showSavedPassReasons = !hideDisliked && job.feedback === "disliked";
@@ -663,6 +679,11 @@ export default function DiscoverPage() {
                             <Badge variant="outline" className="text-[11px] uppercase">
                               {job.source}
                             </Badge>
+                            {personalise && signal.adjustment !== 0 && (
+                              <Badge variant="outline" className="whitespace-normal break-all">
+                                Rank {signal.adjustment > 0 ? "+" : ""}{signal.adjustment} · {signal.matches.join(", ")}
+                              </Badge>
+                            )}
                             {existing && (
                               <Link to={"/applications/" + existing.id} className="rounded-full focus-visible:ring-2 focus-visible:ring-ring">
                                 <Badge variant="secondary">On Board ({existing.status})</Badge>

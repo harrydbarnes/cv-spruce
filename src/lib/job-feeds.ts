@@ -1,3 +1,4 @@
+import { accountKey } from "@/lib/account-storage";
 import { callStructuredAi } from "./ai-client";
 import type { CareerProfile } from "./profile-types";
 import type { ModelType } from "./types";
@@ -362,10 +363,11 @@ export function readBoardKey(key: string) {
 export async function fetchAdzunaUkJobs(
   query: string,
   location = "",
-  limit = 20
+  limit = 20,
+  userId?: string
 ): Promise<DiscoveredJob[]> {
-  const appId = typeof window !== "undefined" ? readBoardKey(ADZUNA_APP_ID_KEY) || "" : "";
-  const appKey = typeof window !== "undefined" ? readBoardKey(ADZUNA_APP_KEY_KEY) || "" : "";
+  const appId = typeof window !== "undefined" ? readBoardKey(accountKey(ADZUNA_APP_ID_KEY, userId)) || "" : "";
+  const appKey = typeof window !== "undefined" ? readBoardKey(accountKey(ADZUNA_APP_KEY_KEY, userId)) || "" : "";
 
   if (!appId.trim() || !appKey.trim()) {
     throw new Error(
@@ -432,9 +434,10 @@ export const REED_API_KEY_KEY = "cv-spruce-reed-api-key";
 export async function fetchReedUkJobs(
   query: string,
   location = "",
-  limit = 20
+  limit = 20,
+  userId?: string
 ): Promise<DiscoveredJob[]> {
-  const apiKey = typeof window !== "undefined" ? readBoardKey(REED_API_KEY_KEY) || "" : "";
+  const apiKey = typeof window !== "undefined" ? readBoardKey(accountKey(REED_API_KEY_KEY, userId)) || "" : "";
   if (!apiKey.trim()) {
     throw new Error(
       "Reed.co.uk requires a free Reed API key — add it under Discover → UK Job Board Keys."
@@ -493,7 +496,7 @@ export async function fetchReedUkJobs(
   });
 }
 
-export async function fetchJobsForWatcher(watcher: JobWatcher): Promise<DiscoveredJob[]> {
+export async function fetchJobsForWatcher(watcher: JobWatcher, userId?: string): Promise<DiscoveredJob[]> {
   let jobs: DiscoveredJob[] = [];
   switch (watcher.source) {
     case "remotive":
@@ -515,10 +518,10 @@ export async function fetchJobsForWatcher(watcher: JobWatcher): Promise<Discover
       jobs = await fetchAshbyJobs(watcher.companySlug || "", watcher.query);
       break;
     case "adzuna":
-      jobs = await fetchAdzunaUkJobs(watcher.query, watcher.location || "");
+      jobs = await fetchAdzunaUkJobs(watcher.query, watcher.location || "", 20, userId);
       break;
     case "reed":
-      jobs = await fetchReedUkJobs(watcher.query, watcher.location || "");
+      jobs = await fetchReedUkJobs(watcher.query, watcher.location || "", 20, userId);
       break;
     default:
       jobs = [];

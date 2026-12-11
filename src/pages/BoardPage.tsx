@@ -1,3 +1,4 @@
+import { outcomes } from "@/lib/outcomes";
 import { Switch } from "@/components/ui/switch";
 import { useState, useMemo } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
@@ -272,6 +273,25 @@ export default function BoardPage() {
             </>
           )}
         </search>
+
+        <details className="rounded-xl border bg-card p-4">
+          <summary className="cursor-pointer font-semibold">Interview outcomes by role, CV and strategy</summary>
+          <p className="my-3 text-sm text-muted-foreground">
+            Based on filtered submissions, including pending applications and rejections. Offers count as interviews.
+            Mark the CV you sent and add a strategy in Refine → Version History to keep interview credit after rejection.
+            Older records may undercount interviews. Small samples are indicative only.
+          </p>
+          <div className="max-h-72 overflow-auto">
+            <table className="w-full text-left text-sm">
+              <thead><tr><th>Group</th><th>Interviews / sent</th><th>Rate</th></tr></thead>
+              <tbody>{outcomes(visibleApplications).map(([name, row]) => (
+                <tr key={name} className="border-t"><td className="py-2 break-words">{name}</td>
+                  <td>{row.interviews} / {row.total}</td><td>{Math.round(100 * row.interviews / row.total)}%</td></tr>
+              ))}</tbody>
+            </table>
+            {!outcomes(visibleApplications).length && <p className="py-3 text-sm">Mark your first application as applied to see results.</p>}
+          </div>
+        </details>
 
         {/* Kanban Columns */}
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">

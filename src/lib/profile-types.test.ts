@@ -105,3 +105,12 @@ describe("job specification preference checks", () => {
     expect(checkJobSpecAgainstPreferences("On site occasionally, with remote work available.", preferences)).toEqual([]);
   });
 });
+
+it("adds only confirmed evidence without replacing a raw CV", () => {
+  const entry = { id: "1", context: "Support", action: "Built tracker", result: "Reduced delays", verified: true };
+  const text = profileToCvMarkdown({ ...EMPTY_CAREER_PROFILE, rawCvText: "Original CV",
+    preferences: { ...EMPTY_CAREER_PROFILE.preferences, evidence: [entry, { ...entry, id: "2", result: "Unconfirmed", verified: false }] } });
+  expect(text).toContain("Original CV");
+  expect(text).toContain("Reduced delays");
+  expect(text).not.toContain("Unconfirmed");
+});

@@ -204,6 +204,8 @@ export default function ApplicationDetailPage() {
   const [draftingAnswer, setDraftingAnswer] = useState(false);
 
   // Interactive Mock Interview state
+  const [rounds, setRounds] = useState<Array<{ question: string; answer: string; score: number }>>([]);
+  const [followUp, setFollowUp] = useState("");
   const [mockIdx, setMockIdx] = useState(0);
   const [mockCustomQ, setMockCustomQ] = useState("");
   const [mockAnswer, setMockAnswer] = useState("");
@@ -361,6 +363,7 @@ export default function ApplicationDetailPage() {
       );
 
       const snapshot = {
+        sent: false,
         id: `ver-${Date.now()}`,
         label: `Initial ${model.toUpperCase()} draft`,
         tailoredCv: result.tailored_cv,
@@ -376,7 +379,7 @@ export default function ApplicationDetailPage() {
         coverLetter: result.cover_letter ?? "",
         interviewQna: result.interview_qna ?? [],
         industryUpdates: result.industry_updates ?? [],
-        cvVersions: [snapshot, ...app.cvVersions].slice(0, 12),
+        cvVersions: [snapshot, ...app.cvVersions].filter((v, index) => index < 12 || v.sent),
       });
 
       toast({
@@ -442,6 +445,7 @@ export default function ApplicationDetailPage() {
         coverLetter: nextCl,
         cvVersions: [
           {
+            sent: false,
             id: `ver-${Date.now()}`,
             label: `Refined ${chatTarget === "cv" ? "CV" : "Cover Letter"}: ${instruction.slice(0, 32)}`,
             tailoredCv: nextCv,
@@ -449,7 +453,7 @@ export default function ApplicationDetailPage() {
             createdAt: now,
           },
           ...app.cvVersions,
-        ].slice(0, 12),
+        ].filter((v, index) => index < 12 || v.sent),
         chatHistory: [
           ...app.chatHistory,
           { id: `u-${Date.now()}`, role: "user", content: instruction, createdAt: now },
@@ -556,7 +560,7 @@ export default function ApplicationDetailPage() {
   };
 
   const activeMockQuestion =
-    app.interviewQna[mockIdx]?.question ||
+    followUp || app.interviewQna[mockIdx]?.question ||
     mockCustomQ.trim() ||
     `Tell me about a challenging project relevant to ${app.roleTitle} at ${app.company}.`;
 
@@ -613,13 +617,16 @@ export default function ApplicationDetailPage() {
         modelId: activeModelId,
         thinkingLevel,
         apiKey: activeKey,
-        question: activeMockQuestion,
+        question: followUp && rounds.length
+          ? "Previous question: " + rounds[rounds.length - 1].question + "\nPrevious answer: " + rounds[rounds.length - 1].answer + "\nScore the response to this follow-up: " + activeMockQuestion
+          : activeMockQuestion,
         userAnswer: mockAnswer.trim(),
         company: app.company,
         roleTitle: app.roleTitle,
         masterProfileText: masterCvText || app.tailoredCv,
         jobSpecText: app.jobSpecText,
       });
+      setRounds(list => [...list, { question: activeMockQuestion, answer: mockAnswer.trim(), score: feedback.score }]);
       setMockFeedback(feedback);
     } catch (err) {
       toast({
@@ -1353,8 +1360,9 @@ export default function ApplicationDetailPage() {
                             size="sm"
                             variant="outline"
                             className="h-7 text-xs"
-                            disabled={mockIdx === 0}
+                            disabled={evaluatingMock || mockIdx === 0}
                             onClick={() => {
+                              setFollowUp("");
                               setMockIdx((i) => Math.max(0, i - 1));
                               setMockFeedback(null);
                               setMockAnswer("");
@@ -1370,8 +1378,9 @@ export default function ApplicationDetailPage() {
                             size="sm"
                             variant="outline"
                             className="h-7 text-xs"
-                            disabled={mockIdx >= app.interviewQna.length - 1}
+                            disabled={evaluatingMock || mockIdx >= app.interviewQna.length - 1}
                             onClick={() => {
+                              setFollowUp("");
                               setMockIdx((i) => Math.min(app.interviewQna.length - 1, i + 1));
                               setMockFeedback(null);
                               setMockAnswer("");
@@ -1389,11 +1398,12 @@ export default function ApplicationDetailPage() {
                         Bruce asks:
                       </p>
                       <p className="text-sm font-semibold">{activeMockQuestion}</p>
-                      {app.interviewQna.length === 0 && (
+                      {!followUp && app.interviewQna.length === 0 && (
                         <Input
                           placeholder="Or enter a custom question to practise..."
                           value={mockCustomQ}
-                          onChange={(e) => setMockCustomQ(e.target.value)}
+                          disabled={evaluatingMock}
+                          onChange={(e) => { setMockCustomQ(e.target.value); setMockFeedback(null); }}
                           className="bg-card text-xs mt-2"
                         />
                       )}
@@ -1405,7 +1415,7 @@ export default function ApplicationDetailPage() {
                         rows={4}
                         placeholder="Type or dictate your STAR answer..."
                         value={mockAnswer}
-                        onChange={(e) => setMockAnswer(e.target.value)}
+                        onChange={(e) => { setMockAnswer(e.target.value); setMockFeedback(null); }}
                         className="bg-background text-sm"
                         disabled={evaluatingMock}
                       />
@@ -1440,12 +1450,30 @@ export default function ApplicationDetailPage() {
                       </div>
                     </form>
 
+                    {rounds.length > 0 && (
+                      <details className="rounded-lg border p-3 text-sm">
+                        <summary className="cursor-pointer">Practice this session · {rounds.length} scored · average {(rounds.reduce((n, r) => n + r.score, 0) / rounds.length).toFixed(1)}/10</summary>
+                        {rounds.map((r, i) => <div className="mt-3 break-words" key={i}>
+                          <strong>{r.score}/10 · {r.question}</strong><p>{r.answer}</p>
+                        </div>)}
+                        <Button disabled={evaluatingMock} variant="outline" className="mt-3" onClick={() => {
+                          setRounds([]); setMockFeedback(null); setMockAnswer(""); setFollowUp("");
+                        }}>Reset practice</Button>
+                      </details>
+                    )}
+                    {followUp && <Button variant="outline" disabled={evaluatingMock} onClick={() => {
+                      setFollowUp(""); setMockAnswer(""); setMockFeedback(null);
+                    }}>Back to original question</Button>}
                     {mockFeedback && (
                       <div className="space-y-3 rounded-xl border border-primary/40 bg-background/80 p-4 text-xs">
                         <div className="flex items-center justify-between">
                           <span className="font-bold text-sm">Bruce&apos;s Feedback</span>
                           <Badge className="font-mono">{mockFeedback.score}/10</Badge>
                         </div>
+                        <Button disabled={evaluatingMock || listeningMock} onClick={() => {
+                          setFollowUp(mockFeedback.followUp || "What was the outcome?");
+                          setMockAnswer(""); setMockFeedback(null);
+                        }}>Practise a follow-up</Button>
                         {mockFeedback.strengths.length > 0 && (
                           <div>
                             <p className="font-semibold text-foreground mb-1">What Worked</p>
@@ -1664,10 +1692,26 @@ export default function ApplicationDetailPage() {
                       {app.cvVersions.map((ver) => (
                         <div
                           key={ver.id}
-                          className="flex items-center justify-between gap-2 rounded-lg border border-border bg-background/60 p-2.5 text-xs"
+                          className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-background/60 p-2.5 text-xs"
                         >
                           <div>
                             <p className="font-semibold">{ver.label}</p>
+                            <label className="flex items-center gap-2 py-2">
+                              <input type="checkbox" checked={!!ver.sent} onChange={e => {
+                                const sent = e.target.checked;
+                                void updateApplication(app.id, { cvVersions: app.cvVersions.map(v => ({
+                                  ...v, sent: sent && v.id === ver.id,
+                                  reachedInterview: sent && v.id === ver.id && (app.status === "interviewing" || app.status === "offer" || app.cvVersions.some(x => x.reachedInterview)),
+                                })) });
+                              }} /> CV sent for this role
+                            </label>
+                            {ver.sent && <Input aria-label="Application strategy" placeholder="Strategy, e.g. referral" maxLength={60}
+                              key={ver.id} defaultValue={ver.strategy} onBlur={e => {
+                                const strategy = e.target.value.trim();
+                                if (strategy !== (ver.strategy ?? "")) void updateApplication(app.id, {
+                                  cvVersions: app.cvVersions.map(v => v.id === ver.id ? { ...v, strategy } : v),
+                                });
+                              }} />}
                             <p className="text-[11px] text-muted-foreground">
                               {new Date(ver.createdAt).toLocaleString()}
                             </p>

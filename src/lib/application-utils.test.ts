@@ -1,3 +1,4 @@
+import { outcomes, titleSignals } from "./outcomes";
 import { describe, it, expect } from "vitest";
 import {
   isFollowUpDue,
@@ -133,4 +134,19 @@ describe("application exports", () => {
     expect(html).toContain("<li><strong>React</strong> &lt;img&gt;</li>");
     expect(html).not.toContain("<script>");
   });
+});
+
+it("excludes drafts and preserves confirmed interview outcomes after rejection", () => {
+  const sent = { id: "1", label: "Technical", sent: true, reachedInterview: true, strategy: "Referral", tailoredCv: "", coverLetter: "", createdAt: "" };
+  const results = new Map(outcomes([baseApp({ status: "drafting" }), baseApp(), baseApp({ status: "rejected", cvVersions: [sent] })]));
+  expect(results.get("All submissions")).toEqual({ total: 2, interviews: 1 });
+  expect(results.get("Strategy: referral")?.interviews).toBe(1);
+  expect(results.get("CV: Technical")?.total).toBe(1);
+});
+
+it("limits ranking changes and does not transfer seniority alone", () => {
+  const score = titleSignals([], Array.from({ length: 6 }, () => baseApp({ status: "offer", roleTitle: "Senior Operations Manager" })));
+  expect(score("Operations Director").adjustment).toBe(5);
+  expect(score("Senior Design Manager").adjustment).toBe(0);
+  expect(titleSignals([], [baseApp({ status: "rejected" })])("Engineer").adjustment).toBe(-1);
 });

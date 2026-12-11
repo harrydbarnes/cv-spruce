@@ -41,7 +41,16 @@ export interface ProjectItem {
 
 export type WorkModePreference = "any" | "remote" | "hybrid" | "onsite";
 
+export interface Achievement {
+  id: string;
+  context: string;
+  action: string;
+  result: string;
+  verified: boolean;
+}
+
 export interface CareerPreferences {
+  evidence?: Achievement[];
   targetRoles: string[];
   preferredLocations: string[];
   workMode: WorkModePreference;
@@ -239,7 +248,16 @@ export function profileToCvMarkdown(profile: CareerProfile): string {
   }
 
   const formatted = lines.join("\n").trim();
-  return formatted || profile.rawCvText;
+  const base = formatted || profile.rawCvText;
+  const evidence = profile.preferences.evidence;
+  if (!Array.isArray(evidence)) return base;
+  const confirmed = evidence.filter(item => item?.verified === true &&
+    [item.context, item.action, item.result].every(s => typeof s === "string" && s.trim()));
+  if (!confirmed.length) return base;
+  return [base, "## Verified achievements", ...confirmed.map(item =>
+    "- " + item.context + ": " + item.action + " · " + item.result
+  )].join("\n").trim();
+
 }
 
 /**

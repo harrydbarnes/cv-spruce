@@ -1,3 +1,4 @@
+import { accountKey } from "@/lib/account-storage";
 export interface WorkspaceBackupV1 {
   schemaVersion: 1;
   exportedAt: string;
@@ -73,11 +74,11 @@ export function createWorkspaceBackup(userId?: string): WorkspaceBackupV1 {
   return {
     schemaVersion: 1,
     exportedAt: new Date().toISOString(),
-    careerProfile: safeParse(localStorage.getItem(KEYS.careerProfile)),
-    watchers: safeParse(localStorage.getItem(KEYS.watchers)),
-    discoveredJobs: safeParse(localStorage.getItem(KEYS.discoveredJobs)),
-    applications: safeParse(localStorage.getItem(KEYS.applications)),
-    lastActiveAt: localStorage.getItem(KEYS.lastActiveAt),
+    careerProfile: safeParse(localStorage.getItem(accountKey(KEYS.careerProfile, userId))),
+    watchers: safeParse(localStorage.getItem(accountKey(KEYS.watchers, userId))),
+    discoveredJobs: safeParse(localStorage.getItem(accountKey(KEYS.discoveredJobs, userId))),
+    applications: safeParse(localStorage.getItem(accountKey(KEYS.applications, userId))),
+    lastActiveAt: localStorage.getItem(accountKey(KEYS.lastActiveAt, userId)),
     drafts,
   };
 }

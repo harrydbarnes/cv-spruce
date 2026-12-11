@@ -1,3 +1,4 @@
+import { accountKey } from "@/lib/account-storage";
 import { useState, useEffect, useCallback } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/lib/supabase";
@@ -56,20 +57,20 @@ export function useJobDiscovery(
 ) {
   const { user } = useAuth();
   const [watchers, setWatchers] = useState<JobWatcher[]>(() =>
-    loadJson(WATCHERS_KEY, DEFAULT_WATCHERS)
+    loadJson(accountKey(WATCHERS_KEY, user?.id), DEFAULT_WATCHERS)
   );
-  const [jobs, setJobs] = useState<DiscoveredJob[]>(() => loadJson(JOBS_KEY, []));
+  const [jobs, setJobs] = useState<DiscoveredJob[]>(() => loadJson(accountKey(JOBS_KEY, user?.id), []));
   const [scanning, setScanning] = useState(false);
   const [aiScoring, setAiScoring] = useState(false);
   const [scanErrors, setScanErrors] = useState<string[]>([]);
 
   useEffect(() => {
-    localStorage.setItem(WATCHERS_KEY, JSON.stringify(watchers));
-  }, [watchers]);
+    localStorage.setItem(accountKey(WATCHERS_KEY, user?.id), JSON.stringify(watchers));
+  }, [watchers, user?.id]);
 
   useEffect(() => {
-    localStorage.setItem(JOBS_KEY, JSON.stringify(jobs));
-  }, [jobs]);
+    localStorage.setItem(accountKey(JOBS_KEY, user?.id), JSON.stringify(jobs));
+  }, [jobs, user?.id]);
 
   // Sync from Supabase when signed in
   useEffect(() => {
@@ -205,7 +206,7 @@ export function useJobDiscovery(
       await Promise.all(
         activeWatchers.map(async (w) => {
           try {
-            const results = await fetchJobsForWatcher(w);
+            const results = await fetchJobsForWatcher(w, user?.id);
             fetched.push(...results);
           } catch (err) {
             errors.push(`${w.name}: ${err instanceof Error ? err.message : "Failed to fetch"}`);

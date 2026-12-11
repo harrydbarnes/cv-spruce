@@ -1,3 +1,4 @@
+import { accountKey } from "@/lib/account-storage";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/lib/supabase";
@@ -5,10 +6,10 @@ import type { ApplicationRecord, ApplicationStatus } from "@/lib/application-uti
 
 const LOCAL_KEY = "cv-spruce-applications-v1";
 
-function loadLocalApps(): ApplicationRecord[] {
+function loadLocalApps(userId?: string): ApplicationRecord[] {
   if (typeof window === "undefined") return [];
   try {
-    const raw = localStorage.getItem(LOCAL_KEY);
+    const raw = localStorage.getItem(accountKey(LOCAL_KEY, userId));
     return raw ? (JSON.parse(raw) as ApplicationRecord[]) : [];
   } catch {
     return [];
@@ -18,7 +19,7 @@ function loadLocalApps(): ApplicationRecord[] {
 export function useApplications() {
   const { user } = useAuth();
   const userId = user?.id;
-  const [applications, setApplications] = useState<ApplicationRecord[]>(() => loadLocalApps());
+  const [applications, setApplications] = useState<ApplicationRecord[]>(() => loadLocalApps(userId));
   const [loading, setLoading] = useState(false);
   const applicationsRef = useRef(applications);
   applicationsRef.current = applications;
@@ -35,11 +36,11 @@ export function useApplications() {
 
   useEffect(() => {
     try {
-      localStorage.setItem(LOCAL_KEY, JSON.stringify(applications));
+      localStorage.setItem(accountKey(LOCAL_KEY, userId), JSON.stringify(applications));
     } catch {
       // Ignore storage quota errors
     }
-  }, [applications]);
+  }, [applications, userId]);
 
   useEffect(() => {
     if (!userId || !supabase) return;
@@ -235,6 +236,9 @@ export function useApplications() {
                   : patch.appliedAt ?? current.appliedAt,
               updatedAt: new Date().toISOString(),
             };
+      if (next.status === "interviewing" || next.status === "offer") {
+        next.cvVersions = next.cvVersions.map(v => v.sent ? { ...v, reachedInterview: true } : v);
+      }
       dirtyIdsRef.current.add(id);
       applicationsRef.current = applicationsRef.current.map((app) => (app.id === id ? next : app));
       setApplications(applicationsRef.current);

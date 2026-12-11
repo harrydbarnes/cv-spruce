@@ -127,7 +127,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [user, session, loading, signInWithPassword, signUpWithPassword, signInWithMagicLink, signInWithOAuth, signOut]
   );
 
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+  return <AuthContext.Provider key={user?.id ?? "guest"} value={value}>
+    {loading ? <p role="status" className="p-6">Opening your workspace…</p> : children}
+  </AuthContext.Provider>;
 }
 
 const GUEST_FALLBACK: AuthContextValue = {

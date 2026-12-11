@@ -1,9 +1,12 @@
+import { useAuth } from "@/contexts/AuthContext";
+import { accountKey } from "@/lib/account-storage";
 import { useState, useEffect } from "react";
 import { useDebounce } from "@/hooks/use-debounce";
 
 export function usePersistentApiKey(keyPrefix: string = "gemini") {
-  const saveKeyName = `save-${keyPrefix}-key`;
-  const keyName = `${keyPrefix}-key`;
+  const { user } = useAuth();
+  const saveKeyName = accountKey(`save-${keyPrefix}-key`, user?.id);
+  const keyName = accountKey(`${keyPrefix}-key`, user?.id);
 
   const [saveKey, setSaveKey] = useState(() => {
     if (typeof window === "undefined") {

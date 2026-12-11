@@ -261,10 +261,10 @@ describe("cloud draft reconciliation", () => {
     expect(draft.result.current[3].conflict).toBe(false);
     expect(draft.result.current[2]).toContain("Could not sync draft");
 
-    // Back online -> retrySync succeeds
+    // Reconnecting retries automatically.
     mockState.writeError = null;
     act(() => {
-      draft.result.current[3].retrySync();
+      window.dispatchEvent(new Event("online"));
     });
 
     await act(async () => {
