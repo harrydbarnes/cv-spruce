@@ -96,7 +96,7 @@ export function TopNav() {
     }
 
     document.documentElement.classList.toggle("dark", isDark);
-    themeMeta?.setAttribute("content", isDark ? "#212900" : "#CCFF00");
+    themeMeta?.setAttribute("content", isDark ? "#111C18" : "#F6F7F2");
     colorSchemeMeta?.setAttribute("content", themeOverride ?? "light dark");
 
     if (themeOverride) {
@@ -132,7 +132,7 @@ export function TopNav() {
             <span className="flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-sm">
               <SpruceLogo className="h-4 w-4 sm:h-[18px] sm:w-[18px]" />
             </span>
-            <span className="hidden lg:inline text-base">CV Spruce</span>
+            <span className="md:hidden lg:inline text-base min-[375px]:text-lg">CV Spruce</span>
           </Link>
 
           {/* Animated Mode Tabs */}
@@ -148,8 +148,9 @@ export function TopNav() {
                   key={to}
                   to={to}
                   aria-label={label}
+                  aria-current={active ? "page" : undefined}
                   className={cn(
-                    "relative inline-flex items-center gap-1.5 rounded-full px-1.5 py-2 text-[11px] sm:text-xs font-semibold transition-colors sm:px-3 lg:px-3.5",
+                    "relative inline-flex items-center gap-1.5 rounded-full px-1.5 py-2.5 text-[11px] min-[365px]:text-xs font-semibold transition-colors sm:px-3 md:px-2 lg:px-3.5",
                     active
                       ? "text-primary-foreground"
                       : "text-foreground/80 hover:text-foreground"
@@ -184,7 +185,7 @@ export function TopNav() {
               onClick={() => setKeysOpen(true)}
               aria-label="Manage AI API keys"
               title="Manage AI API keys"
-              className="h-7 w-7 sm:h-9 sm:w-9 rounded-full"
+              className="h-9 w-9 rounded-full"
             >
               <KeyRound className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
             </Button>
@@ -195,7 +196,7 @@ export function TopNav() {
               onClick={() => setHelpOpen(true)}
               aria-label="How CV Spruce works"
               title="How CV Spruce works"
-              className="h-7 w-7 sm:h-9 sm:w-9 rounded-full"
+              className="h-9 w-9 rounded-full"
             >
               <HelpCircle className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
             </Button>
@@ -205,7 +206,7 @@ export function TopNav() {
               size="icon"
               onClick={handleToggleTheme}
               aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
-              className="h-7 w-7 sm:h-9 sm:w-9 rounded-full"
+              className="h-9 w-9 rounded-full"
             >
               {isDark ? (
                 <Sun className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
@@ -250,7 +251,7 @@ export function TopNav() {
                 size="sm"
                 onClick={() => setAuthOpen(true)}
                 aria-label={isSupabaseConfigured ? "Sign In" : "Sync or Account"}
-                className="h-7 sm:h-8 shrink-0 gap-1.5 rounded-full px-2 sm:px-3 text-xs"
+                className="h-9 shrink-0 gap-1.5 rounded-full px-2 sm:px-3 text-xs"
               >
                 <LogIn className="h-3.5 w-3.5" />
                 <span className="hidden sm:inline whitespace-nowrap">

@@ -321,12 +321,12 @@ export default function DiscoverPage() {
         {/* Header */}
         <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
           <div>
-            <h1 className="flex items-center gap-2.5 text-3xl font-bold tracking-tight">
+            <h1 className="workspace-title flex items-center gap-3">
               <Compass className="h-8 w-8 text-primary" />
               Discover Jobs
             </h1>
             <p className="mt-1 text-sm text-muted-foreground">
-              Bruce scans open feeds &amp; target company boards, ranks matches to your profile, and learns from your 👍/👎 feedback.
+              Find roles that fit your profile. Save or pass to refine your matches.
             </p>
             <div className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-border bg-card/80 px-3 py-1 text-xs text-muted-foreground">
               <Clock className="h-3.5 w-3.5 text-primary" />
@@ -337,6 +337,7 @@ export default function DiscoverPage() {
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-2">
+            <a href="#watchers" className="py-2 text-sm font-semibold underline underline-offset-4 lg:hidden">Edit watchers</a>
             <Button variant="outline" onClick={() => navigate("/profile?nextMove=1")}>Find my next move</Button>
             <Button onClick={handleScan} disabled={scanning} className="gap-2">
               {scanning ? (
@@ -376,8 +377,8 @@ export default function DiscoverPage() {
         </div>
 
         {/* Watchers Panel (below results on mobile, left sidebar on desktop) */}
-        <div className="grid gap-6 lg:grid-cols-3">
-          <Card className="order-2 border-border bg-card lg:order-1 lg:col-span-1">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+          <Card id="watchers" className="order-2 border-border bg-card lg:order-1 lg:col-span-1">
             <CardHeader>
               <CardTitle as="h2" className="flex items-center gap-2 text-lg">
                 <SlidersHorizontal className="h-4 w-4 text-primary" />
@@ -396,7 +397,7 @@ export default function DiscoverPage() {
                 className="w-full gap-1.5 text-xs font-semibold"
               >
                 <Wand2 className="h-3.5 w-3.5 text-primary" />
-                Sync Watchers from My Profile
+                Sync from profile
               </Button>
               {/* UK Quick-Add Presets */}
               <div className="space-y-1.5">

@@ -1,3 +1,4 @@
+import { Folio } from "@/components/Folio";
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { CalendarClock, ArrowUpRight, Bell, ListChecks } from "lucide-react";
@@ -18,7 +19,7 @@ import { callClaudeApi } from "@/lib/claude-api";
 import { callOpenAiApi } from "@/lib/openai-api";
 import type { AiResponse } from "@/lib/types";
 
-const panel = "rounded-2xl border bg-card p-4 sm:p-5 space-y-3 min-w-0";
+const panel = "paper p-4 sm:p-5 space-y-3 min-w-0";
 const link = "text-sm font-semibold underline underline-offset-4";
 type Preview = { result: AiResponse; source: string; updated: string; model: string };
 
@@ -106,12 +107,16 @@ export default function TodayPage() {
   }
 
   return <main id="main-content" className="container mx-auto max-w-6xl space-y-5 px-4 py-7 pb-24">
-    <header className="flex flex-wrap items-center justify-between gap-3">
-      <div><p className="text-sm text-muted-foreground">{now.toLocaleDateString("en-GB", { weekday:"long", day:"numeric", month:"long" })}</p>
-        <h1 className="text-4xl font-bold tracking-tight">Today</h1></div>
-      <Button asChild><Link to="/board?new=1">Add a role</Link></Button>
-    </header>
-    <div className="grid gap-4 md:grid-cols-3">
+    <Folio label={now.toLocaleDateString("en-GB", { weekday:"long", day:"numeric", month:"long" })} title="Today">
+      <p>{urgent.length || reminders.length
+        ? urgent.length + " closing soon · " + reminders.length + " to follow up"
+        : "No urgent deadlines or follow-ups. Ready to explore?"}</p>
+      <div className="mt-4 flex flex-wrap gap-4 items-center">
+        <Button asChild className="bg-hero-500 text-hero-800 hover:bg-hero-600"><Link to="/board?new=1">+ Add a role</Link></Button>
+        <a href="#shortlist" className={link}>Shortlist ({shortlist.length})</a>
+      </div>
+    </Folio>
+    <div className="agenda grid gap-4 md:grid-cols-3">
       <section className={panel}>
         <h2 className="flex items-center gap-2 font-bold"><CalendarClock size={18}/> Closing this week · {urgent.length}</h2>
         {urgent.map(app => <div key={app.id}><RoleLink app={app}/><p className="text-sm">{deadline(app, now)}</p></div>)}
@@ -132,7 +137,7 @@ export default function TodayPage() {
       </section>
     </div>
     <section className={panel}>
-      <h2 className="text-xl font-bold">Your shortlist · {shortlist.length}</h2>
+      <h2 id="shortlist" className="text-xl font-bold">Your shortlist · {shortlist.length}</h2>
       <p className="text-sm">Select up to three saved roles or drafts to compare and prepare.</p>
       {!shortlist.length && !loading && <Link className={link} to="/discover">Save a job in Discover</Link>}
       <div className="max-h-80 divide-y overflow-auto">

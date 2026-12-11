@@ -4,11 +4,7 @@
 @tailwind components;
 @tailwind utilities;
 
-/* CV Optimiser Design System
-   Neon yellow and green palette with Material Design 3 Expressive principles.
-   All colours are HSL.
-*/
-
+/* Paper, spruce ink and citron */
 @layer base {
   :root {
     color-scheme: light dark;
@@ -23,51 +19,51 @@
       color-scheme: light;
     }
 
-    --background: 72 100% 50%;
-    --foreground: 72 100% 8%;
+    --background: 80 25% 96%;
+    --foreground: 161 39% 13%;
 
-    --card: 72 100% 42%;
-    --card-foreground: 72 100% 8%;
+    --card: 0 0% 100%;
+    --card-foreground: 161 39% 13%;
 
-    --popover: 72 100% 42%;
-    --popover-foreground: 72 100% 8%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 161 39% 13%;
 
-    --primary: 72 100% 17%;
-    --primary-foreground: 72 100% 50%;
+    --primary: 162 60% 20%;
+    --primary-foreground: 75 100% 92%;
 
-    --secondary: 72 100% 33%;
-    --secondary-foreground: 72 100% 8%;
+    --secondary: 105 18% 92%;
+    --secondary-foreground: 161 39% 13%;
 
-    --muted: 72 100% 42%;
-    --muted-foreground: 72 100% 17%;
+    --muted: 105 18% 92%;
+    --muted-foreground: 156 12% 34%;
 
-    --accent: 72 100% 25%;
-    --accent-foreground: 72 100% 50%;
+    --accent: 80 65% 86%;
+    --accent-foreground: 159 54% 16%;
 
-    --destructive: 0 72% 51%;
+    --destructive: 354 70% 41%;
     --destructive-foreground: 0 0% 100%;
 
-    --border: 72 100% 33%;
-    --input: 72 100% 33%;
-    --ring: 72 100% 17%;
+    --border: 120 13% 83%;
+    --input: 140 10% 64%;
+    --ring: 162 60% 20%;
 
     --radius: 0.75rem;
 
-    --sidebar-background: 72 100% 50%;
-    --sidebar-foreground: 72 100% 8%;
-    --sidebar-primary: 72 100% 17%;
-    --sidebar-primary-foreground: 72 100% 50%;
-    --sidebar-accent: 72 100% 42%;
-    --sidebar-accent-foreground: 72 100% 8%;
-    --sidebar-border: 72 100% 33%;
-    --sidebar-ring: 72 100% 17%;
+    --sidebar-background: 80 25% 96%;
+    --sidebar-foreground: 161 39% 13%;
+    --sidebar-primary: 162 60% 20%;
+    --sidebar-primary-foreground: 75 100% 92%;
+    --sidebar-accent: 80 65% 86%;
+    --sidebar-accent-foreground: 159 54% 16%;
+    --sidebar-border: 120 13% 83%;
+    --sidebar-ring: 162 60% 20%;
 
     --neon-yellow: 72 100% 50%;
     --neon-green: 72 100% 25%;
-    --neon-glow: 72 100% 50%;
-    --surface-elevated: 72 100% 42%;
-    --gradient-start: 72 100% 50%;
-    --gradient-end: 72 100% 25%;
+    --neon-glow: 162 60% 20%;
+    --surface-elevated: 0 0% 100%;
+    --gradient-start: 162 60% 20%;
+    --gradient-end: 159 54% 16%;
 
     /* Color shims for external libraries (Oat) */
     --muted-color: hsl(var(--muted));
@@ -75,49 +71,49 @@
   }
 
   .dark {
-    --background: 72 100% 8%;
-    --foreground: 72 100% 50%;
+    --background: 160 24% 9%;
+    --foreground: 85 32% 94%;
 
-    --card: 72 100% 17%;
-    --card-foreground: 72 100% 50%;
+    --card: 158 21% 13%;
+    --card-foreground: 85 32% 94%;
 
-    --popover: 72 100% 17%;
-    --popover-foreground: 72 100% 50%;
+    --popover: 158 21% 13%;
+    --popover-foreground: 85 32% 94%;
 
-    --primary: 72 100% 50%;
-    --primary-foreground: 72 100% 8%;
+    --primary: 75 86% 69%;
+    --primary-foreground: 160 45% 12%;
 
-    --secondary: 72 100% 20%;
-    --secondary-foreground: 72 100% 50%;
+    --secondary: 160 16% 19%;
+    --secondary-foreground: 85 32% 94%;
 
-    --muted: 72 100% 17%;
-    --muted-foreground: 72 100% 45%;
+    --muted: 160 16% 19%;
+    --muted-foreground: 140 13% 73%;
 
-    --accent: 72 100% 33%;
-    --accent-foreground: 72 100% 8%;
+    --accent: 156 24% 24%;
+    --accent-foreground: 75 95% 83%;
 
-    --destructive: 0 86% 74%;
+    --destructive: 355 89% 76%;
     --destructive-foreground: 0 0% 8%;
 
-    --border: 72 100% 35%;
-    --input: 72 100% 35%;
-    --ring: 72 100% 50%;
+    --border: 158 14% 28%;
+    --input: 158 11% 45%;
+    --ring: 75 86% 69%;
 
-    --sidebar-background: 72 100% 8%;
-    --sidebar-foreground: 72 100% 50%;
-    --sidebar-primary: 72 100% 50%;
-    --sidebar-primary-foreground: 72 100% 8%;
-    --sidebar-accent: 72 100% 17%;
-    --sidebar-accent-foreground: 72 100% 50%;
-    --sidebar-border: 72 100% 25%;
-    --sidebar-ring: 72 100% 50%;
+    --sidebar-background: 160 24% 9%;
+    --sidebar-foreground: 85 32% 94%;
+    --sidebar-primary: 75 86% 69%;
+    --sidebar-primary-foreground: 160 45% 12%;
+    --sidebar-accent: 156 24% 24%;
+    --sidebar-accent-foreground: 75 95% 83%;
+    --sidebar-border: 158 14% 28%;
+    --sidebar-ring: 75 86% 69%;
 
     --neon-yellow: 72 100% 50%;
     --neon-green: 72 100% 33%;
-    --neon-glow: 72 100% 50%;
-    --surface-elevated: 72 100% 17%;
-    --gradient-start: 72 100% 50%;
-    --gradient-end: 72 100% 25%;
+    --neon-glow: 75 86% 69%;
+    --surface-elevated: 158 21% 13%;
+    --gradient-start: 75 86% 69%;
+    --gradient-end: 75 95% 83%;
 
     /* Color shims for external libraries (Oat) */
     --muted-color: hsl(var(--muted));
@@ -132,7 +128,7 @@
 
   body {
     @apply bg-background text-foreground;
-    font-family: 'Space Grotesk', sans-serif;
+    font-family: 'Space Grotesk', system-ui, sans-serif;
   }
 
   code, pre {
@@ -143,8 +139,7 @@
 /* Neon glow utility */
 @layer utilities {
   .neon-glow {
-    box-shadow: 0 0 20px hsl(var(--neon-glow) / 0.3),
-                0 0 40px hsl(var(--neon-glow) / 0.1);
+    box-shadow: 0 4px 16px hsl(var(--neon-glow) / 0.09);
   }
 
   .neon-glow-strong {
@@ -182,5 +177,58 @@
   .discover-job-card {
     content-visibility: auto;
     contain-intrinsic-size: auto 220px;
+  }
+}
+
+@layer base {
+  html { scroll-padding-top: 8rem; }
+  body { font-variant-numeric: tabular-nums; }
+  h1 { text-wrap: balance; }
+  main p { text-wrap: pretty; }
+  summary { list-style-position: inside; }
+  summary::marker { color: hsl(var(--primary)); }
+  :focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 3px; }
+}
+@layer components {
+  .workspace-title {
+    font: 500 clamp(2.1rem, 4vw, 3.15rem)/1.08 Georgia, "Times New Roman", serif;
+    letter-spacing: -.045em;
+  }
+  .paper {
+    background: hsl(var(--card));
+    border: 1px solid hsl(var(--border));
+    border-radius: 1rem;
+    box-shadow: 0 3px 8px #102d2110;
+  }
+  .folio {
+    background: #123f34;
+    color: #fcfff6;
+    position: relative;
+    overflow: hidden;
+    border-radius: 1.25rem;
+    isolation: isolate;
+  }
+  .folio .workspace-title { color: inherit; }
+  .folio > svg { position: absolute; right: 0; bottom: 0; height: 100%; z-index: -1; }
+  .folio p { color: #e1eee5; }
+  .folio .eyebrow { color: #d2fa70; }
+  .eyebrow { font: 600 .69rem/1.4 "JetBrains Mono", monospace; letter-spacing: .15em; text-transform: uppercase; }
+  .agenda h2 svg { width: 2.4rem; height: 2.4rem; padding: .6rem; border-radius: .8rem; flex: none; }
+  .agenda > :first-child h2 svg { background: #ffe1cb; color: #803710; }
+  .agenda > :nth-child(2) h2 svg { background: #e3defe; color: #493696; }
+  .agenda > :last-child h2 svg { background: #d9f598; color: #214e26; }
+  .agenda section > p { color: hsl(var(--muted-foreground)); }
+  .jump-links { display: flex; gap: .35rem; flex-wrap: wrap; }
+  .jump-links a { padding: .55rem .8rem; border-radius: .65rem; font-size: .85rem; font-weight: 600; }
+  .jump-links a:hover { background: hsl(var(--accent)); }
+  @media(max-width: 767px) {
+    .folio > svg { display: none; }
+    .workspace-title { font-size: 2rem; }
+    main .grid > * { min-width: 0; }
+    main .paper button:not([role]) { white-space: normal; height: auto; min-height: 2.25rem; }
+    main .paper input { min-width: 0; }
+    main .paper > .p-6 { padding: 1rem; }
+    main .paper > .pt-0 { padding-top: 0; }
+    input:not([type=checkbox]):not([type=radio]), textarea { font-size: 1rem; }
   }
 }

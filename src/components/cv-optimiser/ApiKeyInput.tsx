@@ -116,7 +116,7 @@ const ApiKeyInput = ({ value, onChange, saveKey, onSaveKeyChange, provider = "ge
                 animate={{ opacity: 1, x: 0 }}
                 exit={{ opacity: 0, x: 10 }}
                 transition={{ duration: 0.2 }}
-                className="text-xs text-hero-800 flex items-center gap-1 font-medium pointer-events-none select-none"
+                className="text-xs text-primary flex items-center gap-1 font-medium pointer-events-none select-none"
               >
                 <Check className="h-3 w-3" />
                 Saved

@@ -196,12 +196,12 @@ export default function ProfilePage() {
         {/* Header + Save */}
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h1 className="flex items-center gap-2.5 text-3xl font-bold tracking-tight">
+            <h1 className="workspace-title flex items-center gap-3">
               <UserCircle2 className="h-8 w-8 text-primary" />
               Master Career Profile
             </h1>
             <p className="mt-1 text-sm text-muted-foreground">
-              One verified source of truth. Every bespoke CV Bruce writes comes strictly from facts here — never invented.
+              Add the facts Bruce can use in your CV, applications and interviews.
             </p>
           </div>
           <Button onClick={handleSave} disabled={saving} className="gap-2 self-start sm:self-auto">
@@ -210,6 +210,10 @@ export default function ProfilePage() {
           </Button>
         </div>
 
+        <nav aria-label="Profile sections" className="jump-links paper p-1">
+          {["Goals", "Basics", "Skills", "Evidence", "Experience", "Education", "Backup"].map(name =>
+            <a key={name} href={"#" + name.toLowerCase()}>{name}</a>)}
+        </nav>
         {/* Profile Strength Meter + 1-Click CV Import */}
         <div className="grid gap-4 md:grid-cols-2">
           <Card className="border-border bg-card">
@@ -241,7 +245,7 @@ export default function ProfilePage() {
                 Upload PDF, DOCX, or TXT and let Bruce populate your structured history.
               </CardDescription>
             </CardHeader>
-            <CardContent className="flex items-center gap-2">
+            <CardContent className="flex flex-wrap items-center gap-2">
               <Select value={importModel} onValueChange={(v) => setImportModel(v as ModelType)}>
                 <SelectTrigger className="w-32 bg-background">
                   <SelectValue />
@@ -252,7 +256,7 @@ export default function ProfilePage() {
                   <SelectItem value="openai">OpenAI</SelectItem>
                 </SelectContent>
               </Select>
-              <label className="flex-1">
+              <label className="min-w-40 flex-1">
                 <input
                   type="file"
                   accept=".pdf,.docx,.txt"
@@ -289,7 +293,7 @@ export default function ProfilePage() {
         </Card>
 
         {/* Bruce Career Story & Preferences (Jack & Jill-inspired) */}
-        <Card className="border-border bg-card">
+        <Card id="goals" className="border-border bg-card">
           <CardHeader className="flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <CardTitle as="h2" className="flex items-center gap-2 text-lg">
@@ -624,7 +628,7 @@ export default function ProfilePage() {
         </Card>
 
         {/* Basics & Summary */}
-        <Card className="border-border bg-card">
+        <Card id="basics" className="border-border bg-card">
           <CardHeader>
             <CardTitle as="h2" className="text-lg">Basics &amp; Summary</CardTitle>
           </CardHeader>
@@ -725,7 +729,7 @@ export default function ProfilePage() {
         </Card>
 
         {/* Skills */}
-        <Card className="border-border bg-card">
+        <Card id="skills" className="border-border bg-card">
           <CardHeader>
             <CardTitle as="h2" className="flex items-center gap-2 text-lg">
               <Code2 className="h-5 w-5 text-primary" />
@@ -790,7 +794,7 @@ export default function ProfilePage() {
           </CardContent>
         </Card>
 
-        <section className="space-y-4 rounded-xl border bg-card p-5" aria-label="Evidence library">
+        <section className="space-y-4 rounded-xl border bg-card p-5" id="evidence" aria-label="Evidence library">
           <h2 className="text-lg font-semibold">Evidence library</h2>
           <p className="text-sm text-muted-foreground">Keep examples for your CV and interviews. Confirm each example and save your profile to include it when Bruce uses your Master Profile. Editing an example resets confirmation.</p>
           {evidence.map((item, index) => (
@@ -824,7 +828,7 @@ export default function ProfilePage() {
         </section>
 
         {/* Experience */}
-        <Card className="border-border bg-card">
+        <Card id="experience" className="border-border bg-card">
           <CardHeader className="flex-row items-center justify-between space-y-0">
             <CardTitle as="h2" className="flex items-center gap-2 text-lg">
               <Briefcase className="h-5 w-5 text-primary" />
@@ -941,7 +945,7 @@ export default function ProfilePage() {
         </Card>
 
         {/* Education */}
-        <Card className="border-border bg-card">
+        <Card id="education" className="border-border bg-card">
           <CardHeader className="flex-row items-center justify-between space-y-0">
             <CardTitle as="h2" className="flex items-center gap-2 text-lg">
               <GraduationCap className="h-5 w-5 text-primary" />
@@ -1026,7 +1030,7 @@ export default function ProfilePage() {
         </Card>
 
         {/* Workspace JSON Backup & Restore (Guest Mode Safety Net) */}
-        <Card className="border-border bg-card">
+        <Card id="backup" className="border-border bg-card">
           <CardHeader>
             <CardTitle as="h2" className="flex items-center gap-2 text-lg">
               <HardDrive className="h-5 w-5 text-primary" />

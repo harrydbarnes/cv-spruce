@@ -3,7 +3,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route, useLocation } from "react-router-dom";
+import { BrowserRouter, Routes, Route, useLocation, useNavigationType } from "react-router-dom";
 import { AnimatePresence, MotionConfig, motion } from "framer-motion";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { TopNav } from "@/components/layout/TopNav";
@@ -37,6 +37,10 @@ const getPageTitle = (pathname: string): string => {
 
 const AnimatedRoutes = () => {
   const location = useLocation();
+  const navigation = useNavigationType();
+  useEffect(() => {
+    if (navigation === "PUSH" && !location.hash) window.scrollTo(0, 0);
+  }, [location.pathname, location.hash, navigation]);
 
   useEffect(() => {
     document.title = getPageTitle(location.pathname);

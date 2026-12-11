@@ -336,32 +336,40 @@ const Index = () => {
       <Header />
 
       <main id="main-content" className="container mx-auto max-w-3xl px-4 pb-20 lg:max-w-5xl">
-        {showGettingStarted && (
-          <nav aria-label="Getting started" className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
-            <Link className="underline underline-offset-4 py-2" to="/profile">Build a profile</Link>
-            <Link className="underline underline-offset-4 py-2" to="/profile?nextMove=1">Explore job ideas</Link>
-            <Link className="underline underline-offset-4 py-2" to="/discover">Find jobs</Link>
-            <Link className="underline underline-offset-4 py-2" to="/board">Track applications</Link>
-            <button className="ml-auto py-2 text-xs text-muted-foreground" type="button" onClick={() => {
-              localStorage.setItem("cv-spruce-hide-start", "true");
-              setShowGettingStarted(false);
-            }}>Dismiss</button>
-          </nav>
-        )}
         {/* Input section */}
         <motion.section
-          className="space-y-6 rounded-2xl border border-border bg-card p-4 md:p-6 shadow-sm"
+          className="paper space-y-5 p-4 md:p-6"
           initial={{ opacity: 0, y: 30 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.3, ease: [0.22, 1, 0.36, 1] }}
+          transition={{ duration: 0.2, delay: 0, ease: [0.22, 1, 0.36, 1] }}
         >
-          <div role="group" aria-label="Tailoring mode" className="flex flex-wrap gap-2">
-            <Button type="button" aria-pressed={!batchMode} variant={!batchMode ? "default" : "outline"} onClick={() => setBatchMode(false)}>One job</Button>
-            <Button type="button" aria-pressed={batchMode} variant={batchMode ? "default" : "outline"} onClick={() => setBatchMode(true)}>Multiple jobs</Button>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+          <div role="group" aria-label="Tailoring mode" className="flex rounded-2xl bg-muted p-1">
+
+            <Button type="button" aria-pressed={!batchMode} variant={!batchMode ? "default" : "ghost"} onClick={() => setBatchMode(false)}>One job</Button>
+            <Button type="button" aria-pressed={batchMode} variant={batchMode ? "default" : "ghost"} onClick={() => setBatchMode(true)}>Multiple jobs</Button>
           </div>
 
-          <div className={batchMode ? "grid gap-6" : "grid gap-6 md:grid-cols-2 md:items-start"}>
-            <div className="min-w-0 space-y-2">
+          <div className="flex flex-wrap gap-2 text-xs font-medium" aria-label="Preparation checklist">
+            {[
+              { label: "CV", ready: !!cvText.trim() && !editingCv, id: "cv-input" },
+              ...(batchMode ? [] : [{ label: "Job", ready: !!jobSpecText.trim(), id: "role-input" }]),
+              { label: "API key", ready: !!currentApi.apiKey.trim(), id: "ai-options" },
+            ].map(step => <button key={step.id} type="button" className="rounded-lg px-2 py-2 hover:bg-muted" onClick={() => {
+              const target = document.getElementById(step.id);
+              if (target instanceof HTMLDetailsElement) target.open = true;
+              target?.scrollIntoView({ block: "start" });
+              const input = step.id === "ai-options" ? "#api-key" : "textarea, input[type=url]";
+              const focus = target?.querySelector<HTMLElement>(input) ?? target?.querySelector<HTMLElement>("button:not([role=switch])");
+              focus?.focus();
+            }}>
+              <span aria-hidden className="mr-1 text-primary">{step.ready ? "✓" : "○"}</span>
+              {step.label}<span className="sr-only">{step.ready ? " ready" : " required"}</span>
+            </button>)}
+          </div>
+          </div>
+          <div className={batchMode ? "grid gap-6" : "grid gap-5 md:grid-cols-2"}>
+            <div id="cv-input" className="min-w-0 space-y-2 rounded-xl bg-background p-3 sm:p-4">
               {masterProfileCv.trim().length > 0 && (
                 <div className="flex justify-end">
                   <Button
@@ -422,7 +430,7 @@ const Index = () => {
             </div>
 
             {!batchMode && (
-              <div className="space-y-3">
+              <div id="role-input" className="min-w-0 space-y-3 rounded-xl bg-background p-3 sm:p-4">
                 <JobSpecInput
                   value={jobSpecText}
                   onChange={text => {
@@ -440,7 +448,7 @@ const Index = () => {
             )}
           </div>
 
-          <details className="rounded-xl border bg-background/40 p-4">
+          <details id="ai-options" className="rounded-xl border p-4">
             <summary className="cursor-pointer text-sm font-semibold">
               AI settings · {getModelOptionLabel(selectedModel, selectedModelId)}
               <span className="block mt-1 text-xs font-normal text-muted-foreground">
@@ -534,6 +542,18 @@ const Index = () => {
           </div>}
         </motion.section>
 
+        {showGettingStarted && (
+          <nav aria-label="Getting started" className="jump-links mt-4 items-center">
+            <Link className="text-primary" to="/profile">Build a profile</Link>
+            <Link className="text-primary" to="/profile?nextMove=1">Explore job ideas</Link>
+            <Link className="text-primary" to="/discover">Find jobs</Link>
+            <Link className="text-primary" to="/board">Track applications</Link>
+            <button className="ml-auto py-2 text-xs text-muted-foreground" type="button" onClick={() => {
+              localStorage.setItem("cv-spruce-hide-start", "true");
+              setShowGettingStarted(false);
+            }}>Dismiss</button>
+          </nav>
+        )}
         {/* Output section */}
         {!batchMode && <section className="mt-10">
           {results && (source.cvText !== cvText || source.jobSpecText !== jobSpecText) && (

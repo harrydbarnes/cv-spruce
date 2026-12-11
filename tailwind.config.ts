@@ -63,19 +63,19 @@ export default {
         },
         hero: {
           900: "#222a00", // Darkest
-          800: "#445500",
+          800: "#143b2c",
           700: "#668000",
-          600: "#88aa00",
-          500: "#aad400",
-          100: "#ccff00", // Lightest
+          600: "#b7e956",
+          500: "#d0f970",
+          100: "#e0f99f", // Lightest
         },
         neon: {
           yellow: "hsl(var(--neon-yellow))",
           green: "hsl(var(--neon-green))",
           glow: "hsl(var(--neon-glow))",
         },
-        "tooltip-blue": "#3300ff",
-        "destructive-tooltip": "#ff000d",
+        "tooltip-blue": "#18493c",
+        "destructive-tooltip": "#ad2235",
       },
       borderRadius: {
         lg: "var(--radius)",

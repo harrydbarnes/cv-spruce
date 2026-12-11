@@ -119,12 +119,12 @@ export default function BoardPage() {
         {/* Header */}
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h1 className="flex items-center gap-2.5 text-3xl font-bold tracking-tight">
+            <h1 className="workspace-title flex items-center gap-3">
               <Kanban className="h-8 w-8 text-primary" />
-              Application Monitoring Board
+              Application board
             </h1>
             <p className="mt-1 text-sm text-muted-foreground">
-              Track every bespoke CV, cover letter, interview stage, and follow-up deadline in one place.
+              Track progress from first save to final offer.
             </p>
           </div>
 
@@ -239,7 +239,7 @@ export default function BoardPage() {
           </Card>
         </div>
 
-        <search aria-label="Filter applications" className="flex flex-wrap items-center gap-4">
+        <search aria-label="Filter applications" className="paper p-3 flex flex-wrap items-center gap-4">
           <Input
             aria-label="Search applications"
             placeholder="Search by company, role, location or notes"
@@ -307,7 +307,7 @@ export default function BoardPage() {
               <Card key={colStatus} className="flex flex-col border-border bg-card/90">
                 <CardHeader className="flex-row items-center justify-between space-y-0 pb-3">
                   <div>
-                    <CardTitle as="h2" className="text-base font-bold">{meta.label}</CardTitle>
+                    <CardTitle as="h2" className="text-base font-bold"><span className="mr-2 inline-block h-2.5 w-2.5 rounded-full" style={{ backgroundColor: ({saved:"#6394c1", drafting:"#a082d5", applied:"#e3a146", interviewing:"#209987", offer:"#76ae2a", archived:"#8b9691", rejected:"#ca6262"})[colStatus] }} />{meta.label}</CardTitle>
                     <p className="text-xs text-muted-foreground">{meta.description}</p>
                   </div>
                   <Badge variant="secondary" className="font-mono">
