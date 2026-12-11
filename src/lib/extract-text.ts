@@ -35,20 +35,28 @@ async function extractFromPdf(file: File): Promise<string> {
   }
 
   const arrayBuffer = await file.arrayBuffer();
-  const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
-  const pages: string[] = [];
-
-  for (let i = 1; i <= pdf.numPages; i++) {
-    const page = await pdf.getPage(i);
-    const content = await page.getTextContent();
-    const text = content.items
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      .map((item: any) => item.str)
-      .join(" ");
-    pages.push(text);
+  if (new TextDecoder().decode(arrayBuffer.slice(0, 5)) !== "%PDF-") {
+    throw new Error("Invalid PDF. Export the document as a PDF and try again.");
   }
+  const pdf = await pdfjsLib.getDocument({ data: arrayBuffer, isEvalSupported: false }).promise;
+  try {
+    if (pdf.numPages > 50) throw new Error("Please use a PDF of 50 pages or fewer.");
+    const pages: string[] = [];
 
-  return pages.join("\n\n");
+    for (let i = 1; i <= pdf.numPages; i++) {
+      const page = await pdf.getPage(i);
+      const content = await page.getTextContent();
+      const text = content.items
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        .map((item: any) => item.str)
+        .join(" ");
+      pages.push(text);
+    }
+
+    return pages.join("\n\n");
+  } finally {
+    await pdf.destroy?.();
+  }
 }
 
 /** Extract text from a DOCX file using mammoth.js */
@@ -60,17 +68,25 @@ async function extractFromDocx(file: File): Promise<string> {
   }
 
   const arrayBuffer = await file.arrayBuffer();
+  if (new DataView(arrayBuffer).byteLength < 4 || new DataView(arrayBuffer).getUint32(0) !== 0x504b0304) {
+    throw new Error("Invalid DOCX. Save as a Word document and try again.");
+  }
   const result = await mammoth.extractRawText({ arrayBuffer });
   return result.value;
 }
 
 /** Extract text from a plain text file */
 async function extractFromTxt(file: File): Promise<string> {
-  return await file.text();
+  const text = await file.text();
+  if (text.includes("\0")) throw new Error("Please use a plain UTF-8 text file.");
+  return text;
 }
 
 /** Extract text from a file based on its extension */
 export async function extractTextFromFile(file: File): Promise<string> {
+  if (!file.size || file.size > 5 * 1024 * 1024) {
+    throw new Error("Choose a non-empty document up to 5 MB.");
+  }
   const name = file.name.toLowerCase();
 
   if (name.endsWith(".pdf")) {
@@ -181,6 +197,10 @@ export async function extractTextFromUrl(url: string): Promise<string> {
     }
   }
 
+  if (parsedUrl.username || parsedUrl.password || parsedUrl.port ||
+      Array.from(parsedUrl.searchParams.keys()).some(k => /^(token|access_token|key|signature|auth|password)$/i.test(k))) {
+    throw new Error("Use a public job link without credentials, or paste the description.");
+  }
   const proxyUrl = `${CORS_PROXY_URL}${encodeURIComponent(url)}`;
 
   const response = await fetch(proxyUrl);

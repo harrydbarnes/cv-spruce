@@ -40,7 +40,7 @@ You will receive input data wrapped in XML tags: <candidate_cv>, <job_specificat
   return systemInstruction;
 }
 
-const escapeXml = (unsafe: string) =>
+export const escapeXml = (unsafe: string) =>
   unsafe.replace(/[<>&'"]/g, (c) => {
     switch (c) {
       case '<': return '&lt;';

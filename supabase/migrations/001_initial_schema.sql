@@ -170,7 +170,8 @@ create policy "Users manage own applications"
 --   select net.http_post(
 --     url := 'https://<YOUR_PROJECT_REF>.supabase.co/functions/v1/job-scanner',
 --     headers := jsonb_build_object(
---       'Authorization', 'Bearer <YOUR_SERVICE_ROLE_KEY>',
+--       'Authorization', 'Bearer <YOUR_ANON_JWT>',
+--       'x-scanner-secret', (select decrypted_secret from vault.decrypted_secrets where name = 'job_scanner_secret'),
 --       'Content-Type', 'application/json'
 --     ),
 --     body := '{"mode": "scheduled"}'::jsonb

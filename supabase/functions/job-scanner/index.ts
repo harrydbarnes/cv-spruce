@@ -112,6 +112,12 @@ Deno.serve(async (req) => {
     return new Response("ok", { headers: corsHeaders });
   }
 
+  if (req.method !== "POST") return new Response(null, { status: 405 });
+  const secret = Deno.env.get("JOB_SCANNER_SECRET");
+  if (!secret || secret.length < 32 || req.headers.get("x-scanner-secret") !== secret) {
+    return new Response(null, { status: 403 });
+  }
+
   try {
     const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
     const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;

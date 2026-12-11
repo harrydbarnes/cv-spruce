@@ -1,3 +1,4 @@
+import { escapeXml } from "./prompt-utils";
 import { callStructuredAi } from "./ai-client";
 import { getSafeHttpUrl } from "./validation-utils";
 import type { IndustryUpdate, ModelType, ThinkingLevel } from "./types";
@@ -248,19 +249,19 @@ Return JSON:
 }`;
 
   const userPrompt = `<verified_profile>
-${params.masterProfileText}
+${escapeXml(params.masterProfileText)}
 </verified_profile>
 
 <job_specification>
-${params.jobSpecText.slice(0, 6000)}
+${escapeXml(params.jobSpecText.slice(0, 6000))}
 </job_specification>
 
 <current_${params.target}>
-${params.currentDocument}
+${escapeXml(params.currentDocument)}
 </current_${params.target}>
 
 <user_instruction>
-${params.userInstruction}
+${escapeXml(params.userInstruction)}
 </user_instruction>`;
 
   return callStructuredAi<{ updatedDocument: string; reply: string }>({
@@ -507,19 +508,19 @@ Return JSON:
 }`;
 
   const userPrompt = `<question>
-${params.question}
+${escapeXml(params.question)}
 </question>
 
 <verified_profile>
-${params.masterProfileText}
+${escapeXml(params.masterProfileText)}
 </verified_profile>
 
 <career_story>
-${params.careerStory}
+${escapeXml(params.careerStory)}
 </career_story>
 
 <job_specification>
-${params.jobSpecText.slice(0, 5000)}
+${escapeXml(params.jobSpecText.slice(0, 5000))}
 </job_specification>`;
 
   return callStructuredAi<{ answer: string; keyPointsUsed: string[] }>({
@@ -567,19 +568,19 @@ Return JSON:
 }`;
 
   const userPrompt = `<question>
-${params.question}
+${escapeXml(params.question)}
 </question>
 
 <candidate_answer>
-${params.userAnswer}
+${escapeXml(params.userAnswer)}
 </candidate_answer>
 
 <verified_profile>
-${params.masterProfileText}
+${escapeXml(params.masterProfileText)}
 </verified_profile>
 
 <job_specification>
-${params.jobSpecText.slice(0, 4000)}
+${escapeXml(params.jobSpecText.slice(0, 4000))}
 </job_specification>`;
 
   return callStructuredAi<MockInterviewEvaluation>({

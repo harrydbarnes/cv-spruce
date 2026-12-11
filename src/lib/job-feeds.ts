@@ -350,13 +350,22 @@ export async function fetchAshbyJobs(
 export const ADZUNA_APP_ID_KEY = "cv-spruce-adzuna-app-id";
 export const ADZUNA_APP_KEY_KEY = "cv-spruce-adzuna-app-key";
 
+export function readBoardKey(key: string) {
+  const previous = localStorage.getItem(key);
+  if (previous !== null) {
+    if (sessionStorage.getItem(key) === null) sessionStorage.setItem(key, previous);
+    localStorage.removeItem(key);
+  }
+  return sessionStorage.getItem(key);
+}
+
 export async function fetchAdzunaUkJobs(
   query: string,
   location = "",
   limit = 20
 ): Promise<DiscoveredJob[]> {
-  const appId = typeof window !== "undefined" ? localStorage.getItem(ADZUNA_APP_ID_KEY) || "" : "";
-  const appKey = typeof window !== "undefined" ? localStorage.getItem(ADZUNA_APP_KEY_KEY) || "" : "";
+  const appId = typeof window !== "undefined" ? readBoardKey(ADZUNA_APP_ID_KEY) || "" : "";
+  const appKey = typeof window !== "undefined" ? readBoardKey(ADZUNA_APP_KEY_KEY) || "" : "";
 
   if (!appId.trim() || !appKey.trim()) {
     throw new Error(
@@ -374,7 +383,9 @@ export async function fetchAdzunaUkJobs(
     params.set("where", location.trim());
   }
 
-  const res = await fetch(`https://api.adzuna.com/v1/api/jobs/gb/search/1?${params.toString()}`);
+  const res = await fetch(`https://api.adzuna.com/v1/api/jobs/gb/search/1?${params.toString()}`, {
+    cache: "no-store", redirect: "error", referrerPolicy: "no-referrer",
+  });
   if (!res.ok) throw new Error(`Adzuna UK API error (${res.status})`);
   const data = await res.json();
   const list = Array.isArray(data.results) ? data.results : [];
@@ -423,7 +434,7 @@ export async function fetchReedUkJobs(
   location = "",
   limit = 20
 ): Promise<DiscoveredJob[]> {
-  const apiKey = typeof window !== "undefined" ? localStorage.getItem(REED_API_KEY_KEY) || "" : "";
+  const apiKey = typeof window !== "undefined" ? readBoardKey(REED_API_KEY_KEY) || "" : "";
   if (!apiKey.trim()) {
     throw new Error(
       "Reed.co.uk requires a free Reed API key — add it under Discover → UK Job Board Keys."

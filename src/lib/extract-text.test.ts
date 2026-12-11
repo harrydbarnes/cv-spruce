@@ -8,6 +8,10 @@ vi.mock("./lazy-load", () => ({
 }));
 
 describe("extractTextFromFile", () => {
+  it("rejects oversized files before parsing", async () => {
+    await expect(extractTextFromFile(new File([new Uint8Array(5242881)], "large.pdf"))).rejects.toThrow("5 MB");
+  });
+
   beforeEach(() => {
     vi.clearAllMocks();
   });
@@ -22,7 +26,7 @@ describe("extractTextFromFile", () => {
 
   it("extracts text from PDF (lazy loads pdf.js)", async () => {
     const file = new File(["dummy pdf content"], "test.pdf", { type: "application/pdf" });
-    file.arrayBuffer = vi.fn().mockResolvedValue(new ArrayBuffer(10));
+    file.arrayBuffer = vi.fn().mockResolvedValue(new Uint8Array([37,80,68,70,45]).buffer);
 
     // Mock pdfjsLib
     const mockPdf = {
@@ -48,7 +52,7 @@ describe("extractTextFromFile", () => {
 
   it("extracts text from DOCX (lazy loads mammoth.js)", async () => {
     const file = new File(["dummy docx content"], "test.docx", { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" });
-    file.arrayBuffer = vi.fn().mockResolvedValue(new ArrayBuffer(10));
+    file.arrayBuffer = vi.fn().mockResolvedValue(new Uint8Array([80,75,3,4]).buffer);
 
     // Mock mammoth
     (global.window as any).mammoth = {

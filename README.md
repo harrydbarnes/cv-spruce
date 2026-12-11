@@ -60,7 +60,11 @@ bun run build       # Production bundle
    For GitHub Pages deployments, add those two keys as **Repository Secrets** (`VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`).
 4. (Optional) Deploy the Edge Functions for daily `pg_cron` scanning and server-side URL extraction:
    ```sh
+   # Set JOB_SCANNER_SECRET (random, at least 32 chars) in Edge Function secrets.
+   # Store the same value as job_scanner_secret in Vault. Update existing cron
+   # headers per 001_initial_schema.sql before deploying. Keep JWT checks enabled.
    supabase functions deploy job-scanner
+   # Retire any previously deployed URL proxy (returns 410):
    supabase functions deploy fetch-job-url
    ```
 

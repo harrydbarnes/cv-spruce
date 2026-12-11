@@ -39,6 +39,7 @@ import { usePersistentApiKey } from "@/hooks/use-persistent-api-key";
 import { useAiPreferences } from "@/hooks/use-ai-preferences";
 import {
   JOB_SOURCE_LABELS,
+  readBoardKey,
   ADZUNA_APP_ID_KEY,
   ADZUNA_APP_KEY_KEY,
   REED_API_KEY_KEY,
@@ -109,13 +110,13 @@ export default function DiscoverPage() {
   const [newRemoteOnly, setNewRemoteOnly] = useState(false);
 
   const [adzunaAppId, setAdzunaAppId] = useState(() =>
-    typeof window !== "undefined" ? localStorage.getItem(ADZUNA_APP_ID_KEY) || "" : ""
+    typeof window !== "undefined" ? readBoardKey(ADZUNA_APP_ID_KEY) || "" : ""
   );
   const [adzunaAppKey, setAdzunaAppKey] = useState(() =>
-    typeof window !== "undefined" ? localStorage.getItem(ADZUNA_APP_KEY_KEY) || "" : ""
+    typeof window !== "undefined" ? readBoardKey(ADZUNA_APP_KEY_KEY) || "" : ""
   );
   const [reedApiKey, setReedApiKey] = useState(() =>
-    typeof window !== "undefined" ? localStorage.getItem(REED_API_KEY_KEY) || "" : ""
+    typeof window !== "undefined" ? readBoardKey(REED_API_KEY_KEY) || "" : ""
   );
 
   const [filterText, setFilterText] = useState("");
@@ -131,19 +132,19 @@ export default function DiscoverPage() {
   const isUkBoard = newSource === "adzuna" || newSource === "reed";
 
   const saveAdzunaKeys = () => {
-    localStorage.setItem(ADZUNA_APP_ID_KEY, adzunaAppId.trim());
-    localStorage.setItem(ADZUNA_APP_KEY_KEY, adzunaAppKey.trim());
+    sessionStorage.setItem(ADZUNA_APP_ID_KEY, adzunaAppId.trim());
+    sessionStorage.setItem(ADZUNA_APP_KEY_KEY, adzunaAppKey.trim());
     toast({
       title: "Adzuna UK Keys Saved",
-      description: "Stored locally in your browser for UK job board searches.",
+      description: "Saved for this tab only for UK job board searches.",
     });
   };
 
   const saveReedKey = () => {
-    localStorage.setItem(REED_API_KEY_KEY, reedApiKey.trim());
+    sessionStorage.setItem(REED_API_KEY_KEY, reedApiKey.trim());
     toast({
       title: "Reed.co.uk Key Saved",
-      description: "Stored locally in your browser for Reed UK searches.",
+      description: "Saved for this tab only for Reed UK searches.",
     });
   };
 
@@ -465,7 +466,7 @@ export default function DiscoverPage() {
                     {newSource === "adzuna" ? (
                       <>
                         <p className="text-[11px] font-semibold text-muted-foreground">
-                          Adzuna UK Free API Keys (stored locally)
+                          Adzuna UK Free API Keys (this tab only)
                         </p>
                         <div className="grid grid-cols-2 gap-1.5">
                           <Input
@@ -495,7 +496,7 @@ export default function DiscoverPage() {
                     ) : (
                       <>
                         <p className="text-[11px] font-semibold text-muted-foreground">
-                          Reed.co.uk Free API Key (stored locally)
+                          Reed.co.uk Free API Key (this tab only)
                         </p>
                         <Input
                           type="password"
