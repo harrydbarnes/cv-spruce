@@ -203,6 +203,10 @@ export default function BatchTailor({ apiKey, provider, modelId, thinkingLevel, 
   };
 
   const generateAll = async () => {
+    if (!cvText.trim() || !apiKey.trim()) {
+      setError("Confirm your CV and enter an API key in AI settings first.");
+      return;
+    }
     setBusy("generate"); setError("");
     const completed: Record<string, AiResponse> = { ...results };
     try {

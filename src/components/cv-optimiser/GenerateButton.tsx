@@ -51,7 +51,7 @@ const GenerateButton = ({ loading, missingRequirements, onGenerate }: GenerateBu
             <p>Please provide: {missingRequirements.join(", ")}</p>
           </PopoverContent>
         </Popover>
-        <p id={hintId} className="sr-only">
+        <p id={hintId} className="mt-2 text-center text-sm text-muted-foreground" aria-live="polite">
           Missing requirements: {missingRequirements.join(", ")}
         </p>
       </>

@@ -241,7 +241,7 @@ const FileUpload = ({
               Drop a file here or click to browse
             </span>
             <span className="mt-1 text-xs text-muted-foreground">
-              Accepts .pdf, .docx, .txt
+              PDF (up to 50 pages), DOCX or TXT · 5 MB max
             </span>
             <input
               type="file"

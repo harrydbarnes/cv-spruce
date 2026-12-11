@@ -256,10 +256,21 @@ export default function BoardPage() {
           </div>
           <Button
             variant="outline"
+            disabled={!visibleApplications.length}
             onClick={() => downloadTextFile("cv-spruce-applications.csv", applicationsToCsv(visibleApplications), "text/csv")}
           >
             Export CSV
           </Button>
+          {(searchTerm || activeOnly || needsAttention) && (
+            <>
+              <span role="status" className="text-sm">{visibleApplications.length} of {applications.length} applications</span>
+              <Button variant="ghost" onClick={() => {
+                setQuery("");
+                setActiveOnly(false);
+                setNeedsAttention(false);
+              }}>Clear filters</Button>
+            </>
+          )}
         </search>
 
         {/* Kanban Columns */}

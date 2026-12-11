@@ -13,6 +13,7 @@ import { TabSelector } from "./TabSelector";
 interface JobSpecInputProps {
   value: string;
   initialUrl?: string;
+  onImportedUrl?: (url: string) => void;
   onChange: (value: string) => void;
   onError: (error: string) => void;
   rememberJobSpec?: boolean;
@@ -42,6 +43,7 @@ const options = [
 const JobSpecInput = ({
   value,
   initialUrl = "",
+  onImportedUrl,
   onChange,
   onError,
   rememberJobSpec,
@@ -56,13 +58,15 @@ const JobSpecInput = ({
     try {
       const text = await extractTextFromUrl(url);
       onChange(text);
+      onImportedUrl?.(url.trim());
+      setActiveTab("text");
     } catch (err) {
       const message = err instanceof Error ? err.message : "Failed to fetch content from the URL.";
       onError(message);
     } finally {
       setFetchingUrl(false);
     }
-  }, [url, onChange, onError]);
+  }, [url, onChange, onError, onImportedUrl]);
 
   const handleTextChange = useCallback((e: React.ChangeEvent<HTMLTextAreaElement>) => {
     onChange(e.target.value);

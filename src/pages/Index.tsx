@@ -1,3 +1,5 @@
+import { Textarea } from "@/components/ui/textarea";
+import { getModelOptionLabel } from "@/lib/constants";
 import { JobPreferenceWarnings } from "@/components/cv-optimiser/JobPreferenceWarnings";
 import { getSafeHttpUrl } from "@/lib/validation-utils";
 import { useState, useCallback, useEffect, useMemo, useRef, lazy, Suspense } from "react";
@@ -98,6 +100,8 @@ const Index = () => {
     if (typeof window === "undefined") return false;
     return localStorage.getItem("save-cv-pref") === "true";
   });
+  const [editingCv, setEditingCv] = useState(false);
+  const [cvDraft, setCvDraft] = useState("");
   const [cvText, setCvText] = useState("");
   const [currentFileName, setCurrentFileName] = useState<string | null>(null);
   const [rememberJobSpec, setRememberJobSpec] = useState(() => {
@@ -116,6 +120,7 @@ const Index = () => {
       company: params.get("company")?.trim() ?? "",
     };
   });
+  const [jobUrl, setJobUrl] = useState(clip.url);
   const [jobSpecText, setJobSpecText] = useState(() => {
     if (clip.spec || clip.url) return clip.spec;
     if (typeof window === "undefined") return "";
@@ -131,6 +136,7 @@ const Index = () => {
   const [showGettingStarted, setShowGettingStarted] = useState(() => localStorage.getItem("cv-spruce-hide-start") !== "true");
   const [batchMode, setBatchMode] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [source, setSource] = useState({ cvText, jobSpecText, jobUrl, selectedModel });
   const [results, setResults] = useState<AiResponse | null>(null);
   const [savedToBoard, setSavedToBoard] = useState(false);
   const [saveDialogOpen, setSaveDialogOpen] = useState(false);
@@ -241,6 +247,7 @@ const Index = () => {
         thinkingLevel
       );
 
+      setSource({ cvText, jobSpecText, jobUrl, selectedModel });
       setResults(data);
       toast({ title: "Success", description: "Your optimised content is ready." });
     } catch (err: unknown) {
@@ -253,11 +260,12 @@ const Index = () => {
   const handleOpenSaveDialog = useCallback(() => {
     if (!results) return;
     const firstLine =
-      jobSpecText.split(/\r?\n/).find((l) => l.trim().length > 0)?.trim() || "Target Role";
-    setSaveRoleTitle((clip.title || firstLine).slice(0, 80));
-    setSaveCompany(clip.company);
+      source.jobSpecText.split(/\r?\n/).find((l) => l.trim().length > 0)?.trim() || "Target Role";
+    const shared = source.jobUrl ? source.jobUrl === clip.url : source.jobSpecText === clip.spec;
+    setSaveRoleTitle(((shared && clip.title) || firstLine).slice(0, 80));
+    setSaveCompany(shared ? clip.company : "");
     setSaveDialogOpen(true);
-  }, [results, jobSpecText, clip.title, clip.company]);
+  }, [results, source, clip]);
 
   const handleConfirmSaveToBoard = useCallback(
     async (e: React.FormEvent) => {
@@ -266,8 +274,8 @@ const Index = () => {
       await createApplication({
         company: saveCompany.trim() || "Target Company",
         roleTitle: saveRoleTitle.trim() || "Target Role",
-        jobSpecText,
-        jobUrl: clip.url || undefined,
+        jobSpecText: source.jobSpecText,
+        jobUrl: source.jobUrl || undefined,
         status: "drafting",
         matchPercentage: results.match_percentage,
         matchingHighlights: results.matching_highlights,
@@ -279,7 +287,7 @@ const Index = () => {
         cvVersions: [
           {
             id: `ver-${Date.now()}`,
-            label: `Quick Tailor (${selectedModel.toUpperCase()})`,
+            label: `Quick Tailor (${source.selectedModel.toUpperCase()})`,
             tailoredCv: results.tailored_cv,
             coverLetter: results.cover_letter ?? "",
             createdAt: new Date().toISOString(),
@@ -293,7 +301,7 @@ const Index = () => {
         description: "Track status, refine with Bruce, and export PDF from the Board tab.",
       });
     },
-    [results, saveCompany, saveRoleTitle, jobSpecText, clip.url, createApplication, selectedModel, toast]
+    [results, saveCompany, saveRoleTitle, source, createApplication, toast]
   );
 
   // Stable handler pattern to prevent GenerateButton re-renders
@@ -310,7 +318,7 @@ const Index = () => {
   // (prevents re-renders of GenerateButton when typing in inputs that don't change validity).
   const missingReqsKey = [
     !currentApi.apiKey.trim() ? "API Key" : "",
-    !cvText.trim() ? "CV Upload" : "",
+    editingCv ? "Confirm CV edits" : !cvText.trim() ? "CV" : "",
     !jobSpecText.trim() ? "Job Specification" : "",
   ]
     .filter(Boolean)
@@ -322,45 +330,34 @@ const Index = () => {
 
   return (
     <div className="min-h-screen bg-background">
-      <Header selectedModel={selectedModel} selectedModelId={selectedModelId} />
+      <Header />
 
       <main id="main-content" className="container mx-auto max-w-3xl px-4 pb-20 lg:max-w-5xl">
-        {showGettingStarted && <section aria-label="Getting started" className="mb-6 rounded-2xl border bg-card p-5 space-y-3">
-          <div className="flex items-start justify-between gap-3"><div><h2 className="font-semibold">Start wherever you are</h2><p className="text-sm text-muted-foreground">Build your profile, explore roles or tailor an application. You can skip any step.</p></div><button className="text-xs underline" type="button" onClick={() => { localStorage.setItem("cv-spruce-hide-start", "true"); setShowGettingStarted(false); }}>Dismiss</button></div>
-          <div className="flex flex-wrap gap-2"><Button asChild size="sm" variant="outline"><Link to="/profile">1. Add your CV or profile</Link></Button><Button asChild size="sm" variant="outline"><Link to="/profile?nextMove=1">2. Explore job ideas</Link></Button><Button asChild size="sm" variant="outline"><Link to="/discover">3. Find jobs</Link></Button><Button asChild size="sm" variant="outline"><Link to="/board">4. Track applications</Link></Button></div>
-          <p className="text-xs text-muted-foreground">Already have a job in mind? Use Quick Tailor below. AI features need your own API key.</p>
-        </section>}
+        {showGettingStarted && (
+          <nav aria-label="Getting started" className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+            <Link className="underline underline-offset-4 py-2" to="/profile">Build a profile</Link>
+            <Link className="underline underline-offset-4 py-2" to="/profile?nextMove=1">Explore job ideas</Link>
+            <Link className="underline underline-offset-4 py-2" to="/discover">Find jobs</Link>
+            <Link className="underline underline-offset-4 py-2" to="/board">Track applications</Link>
+            <button className="ml-auto py-2 text-xs text-muted-foreground" type="button" onClick={() => {
+              localStorage.setItem("cv-spruce-hide-start", "true");
+              setShowGettingStarted(false);
+            }}>Dismiss</button>
+          </nav>
+        )}
         {/* Input section */}
         <motion.section
-          className="space-y-6 rounded-2xl border border-border bg-card p-6 md:p-8 shadow-sm"
+          className="space-y-6 rounded-2xl border border-border bg-card p-4 md:p-6 shadow-sm"
           initial={{ opacity: 0, y: 30 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5, delay: 0.3, ease: [0.22, 1, 0.36, 1] }}
         >
-          <ModelSelector
-            selectedModel={selectedModel}
-            onModelChange={handleProviderChange}
-            selectedModelId={selectedModelId}
-            onModelIdChange={setSelectedModelId}
-            thinkingLevel={thinkingLevel}
-            onThinkingLevelChange={setThinkingLevel}
-            apiWorkload={apiWorkload}
-          />
-
-          <ApiKeyInput
-            value={currentApi.apiKey}
-            onChange={currentApi.setApiKey}
-            saveKey={currentApi.saveKey}
-            onSaveKeyChange={currentApi.setSaveKey}
-            provider={selectedModel}
-          />
-
           <div role="group" aria-label="Tailoring mode" className="flex flex-wrap gap-2">
             <Button type="button" aria-pressed={!batchMode} variant={!batchMode ? "default" : "outline"} onClick={() => setBatchMode(false)}>One job</Button>
             <Button type="button" aria-pressed={batchMode} variant={batchMode ? "default" : "outline"} onClick={() => setBatchMode(true)}>Multiple jobs</Button>
           </div>
 
-          <div className={batchMode ? "grid gap-6" : "grid gap-6 lg:grid-cols-2 lg:items-start"}>
+          <div className={batchMode ? "grid gap-6" : "grid gap-6 md:grid-cols-2 md:items-start"}>
             <div className="min-w-0 space-y-2">
               {masterProfileCv.trim().length > 0 && (
                 <div className="flex justify-end">
@@ -385,7 +382,6 @@ const Index = () => {
               )}
               <FileUpload
                 label="Upload Your CV"
-                description="Upload your current CV to be optimised for the target role."
                 onTextExtracted={handleCvExtracted}
                 onError={handleError}
                 saveCV={saveCV}
@@ -396,13 +392,41 @@ const Index = () => {
                 fileName={currentFileName}
                 selectedModel={selectedModel}
               />
+              {editingCv ? (
+                <div className="space-y-2">
+                  <Textarea aria-label="CV text" autoFocus className="min-h-52" value={cvDraft}
+                    placeholder="Paste your CV here" onChange={e => setCvDraft(e.target.value)} />
+                  <p className="text-xs text-muted-foreground">Changes apply to this session only. Saved files and your profile stay unchanged.</p>
+                  <div className="flex gap-2">
+                    <Button type="button" disabled={!cvDraft.trim()} onClick={() => {
+                      setCvText(cvDraft.trim());
+                      setCurrentFileName("CV text (this session)");
+                      setEditingCv(false);
+                      setCvDraft("");
+                    }}>Use this CV</Button>
+                    <Button variant="outline" type="button" onClick={() => {
+                      setEditingCv(false);
+                      setCvDraft("");
+                    }}>Cancel</Button>
+                  </div>
+                </div>
+              ) : (
+                <Button type="button" variant="outline" className="w-full" onClick={() => {
+                  setCvDraft(cvText);
+                  setEditingCv(true);
+                }}>{cvText ? "Review or edit CV text" : "Paste CV text"}</Button>
+              )}
             </div>
 
             {!batchMode && (
               <div className="space-y-3">
                 <JobSpecInput
                   value={jobSpecText}
-                  onChange={setJobSpecText}
+                  onChange={text => {
+                    setJobSpecText(text);
+                    setJobUrl("");
+                  }}
+                  onImportedUrl={setJobUrl}
                   onError={handleError}
                   rememberJobSpec={rememberJobSpec}
                   onRememberChange={setRememberJobSpec}
@@ -413,16 +437,48 @@ const Index = () => {
             )}
           </div>
 
-          <TailorSection
-            keywords={keywords}
-            setKeywords={setKeywords}
-            selectedStyles={styles}
-            setSelectedStyles={setStyles}
-            coverLetterStyle={coverLetterStyle}
-            setCoverLetterStyle={setCoverLetterStyle}
-            apiWorkload={apiWorkload}
-            setApiWorkload={setApiWorkload}
-          />
+          <details className="rounded-xl border bg-background/40 p-4">
+            <summary className="cursor-pointer text-sm font-semibold">
+              AI settings · {getModelOptionLabel(selectedModel, selectedModelId)}
+              <span className="block mt-1 text-xs font-normal text-muted-foreground">
+                {currentApi.apiKey.trim() ? "Key entered · Change provider or key" : "Add your API key to generate with Gemini, Claude or ChatGPT"}
+              </span>
+            </summary>
+            <div className="mt-4 space-y-4">
+              <ModelSelector
+                selectedModel={selectedModel}
+                onModelChange={handleProviderChange}
+                selectedModelId={selectedModelId}
+                onModelIdChange={setSelectedModelId}
+                thinkingLevel={thinkingLevel}
+                onThinkingLevelChange={setThinkingLevel}
+                apiWorkload={apiWorkload}
+              />
+
+              <ApiKeyInput
+                value={currentApi.apiKey}
+                onChange={currentApi.setApiKey}
+                saveKey={currentApi.saveKey}
+                onSaveKeyChange={currentApi.setSaveKey}
+                provider={selectedModel}
+              />
+            </div>
+          </details>
+          <details className="rounded-xl border bg-background/40 p-4">
+            <summary className="cursor-pointer text-sm font-semibold">Customise output · Keywords, writing style and workload</summary>
+            <div className="mt-4">
+              <TailorSection
+                keywords={keywords}
+                setKeywords={setKeywords}
+                selectedStyles={styles}
+                setSelectedStyles={setStyles}
+                coverLetterStyle={coverLetterStyle}
+                setCoverLetterStyle={setCoverLetterStyle}
+                apiWorkload={apiWorkload}
+                setApiWorkload={setApiWorkload}
+              />
+            </div>
+          </details>
 
           {batchMode && (
             <Suspense fallback={<p className="text-sm text-muted-foreground">Loading multi-job workspace...</p>}>
@@ -431,7 +487,7 @@ const Index = () => {
                 provider={selectedModel}
                 modelId={selectedModelId}
                 thinkingLevel={thinkingLevel}
-                cvText={cvText}
+                cvText={editingCv ? "" : cvText}
                 preferences={profile.preferences}
                 generate={(spec) => apiCallers[selectedModel](currentApi.apiKey, cvText, spec, keywords, styles, coverLetterStyle, apiWorkload, selectedModelId, thinkingLevel)}
                 save={async (job, result, groupLabel) => {
@@ -477,6 +533,11 @@ const Index = () => {
 
         {/* Output section */}
         {!batchMode && <section className="mt-10">
+          {results && (source.cvText !== cvText || source.jobSpecText !== jobSpecText) && (
+            <p role="status" className="mb-4 rounded-xl border p-4 text-sm">
+              These results use your previous inputs. Generate again to include your changes.
+            </p>
+          )}
           <AnimatePresence mode="wait">
             {loading && (
               <motion.div
@@ -500,7 +561,7 @@ const Index = () => {
               >
                 <ResultsDisplay
                   data={results}
-                  originalCvText={cvText}
+                  originalCvText={source.cvText}
                   onSaveToBoard={handleOpenSaveDialog}
                   savedToBoard={savedToBoard}
                 />
