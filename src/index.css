@@ -70,6 +70,54 @@
     --foreground-color: hsl(var(--foreground));
   }
 
+  .og-lime {
+    --background: 72 100% 50%;
+    --foreground: 72 100% 8%;
+
+    --card: 72 100% 42%;
+    --card-foreground: 72 100% 8%;
+
+    --popover: 72 100% 42%;
+    --popover-foreground: 72 100% 8%;
+
+    --primary: 72 100% 17%;
+    --primary-foreground: 72 100% 50%;
+
+    --secondary: 72 100% 33%;
+    --secondary-foreground: 72 100% 8%;
+
+    --muted: 72 100% 42%;
+    --muted-foreground: 72 100% 17%;
+
+    --accent: 72 100% 25%;
+    --accent-foreground: 72 100% 50%;
+
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 0 0% 100%;
+
+    --border: 72 100% 33%;
+    --input: 72 100% 33%;
+    --ring: 72 100% 17%;
+
+    --radius: 0.75rem;
+
+    --sidebar-background: 72 100% 50%;
+    --sidebar-foreground: 72 100% 8%;
+    --sidebar-primary: 72 100% 17%;
+    --sidebar-primary-foreground: 72 100% 50%;
+    --sidebar-accent: 72 100% 42%;
+    --sidebar-accent-foreground: 72 100% 8%;
+    --sidebar-border: 72 100% 33%;
+    --sidebar-ring: 72 100% 17%;
+
+    --neon-yellow: 72 100% 50%;
+    --neon-green: 72 100% 25%;
+    --neon-glow: 72 100% 50%;
+    --surface-elevated: 72 100% 42%;
+    --gradient-start: 72 100% 50%;
+    --gradient-end: 72 100% 25%;
+  }
+
   .dark {
     --background: 160 24% 9%;
     --foreground: 85 32% 94%;
@@ -209,6 +257,9 @@
     isolation: isolate;
   }
   .folio .workspace-title { color: inherit; }
+  .og-lime .folio { background: hsl(var(--card)); color: hsl(var(--foreground)); border: 1px solid hsl(var(--border)); }
+  .og-lime .folio p, .og-lime .folio .eyebrow { color: hsl(var(--primary)); }
+  .og-lime .agenda h2 svg { background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); }
   .folio > svg { position: absolute; right: 0; bottom: 0; height: 100%; z-index: -1; }
   .folio p { color: #e1eee5; }
   .folio .eyebrow { color: #d2fa70; }

@@ -11,6 +11,7 @@ import {
   LogOut,
   Moon,
   Sun,
+  Citrus,
   HelpCircle,
   KeyRound,
 } from "lucide-react";
@@ -45,6 +46,10 @@ const NAV_ITEMS = [
   { to: "/profile", label: "Profile", icon: UserCircle2 },
 ];
 
+function parseTheme(value: string | null) {
+  return value === "dark" || value === "light" || value === "lime" ? value : null;
+}
+
 export function TopNav() {
   const location = useLocation();
   const { user, signOut, isSupabaseConfigured } = useAuth();
@@ -62,10 +67,10 @@ export function TopNav() {
     typeof window.matchMedia === "function" &&
     window.matchMedia("(prefers-color-scheme: dark)").matches;
 
-  const [themeOverride, setThemeOverride] = useState<"light" | "dark" | null>(() => {
+  const [themeOverride, setThemeOverride] = useState<"light" | "dark" | "lime" | null>(() => {
     if (typeof window === "undefined") return null;
     const stored = localStorage.getItem("cv-spruce-theme");
-    return stored === "dark" || stored === "light" ? stored : null;
+    return parseTheme(stored);
   });
   const [systemDark, setSystemDark] = useState(getSystemDark);
   const isDark = themeOverride ? themeOverride === "dark" : systemDark;
@@ -76,7 +81,7 @@ export function TopNav() {
     const onSystemChange = (e: MediaQueryListEvent) => setSystemDark(e.matches);
     const onStorage = (e: StorageEvent) => {
       if (e.key !== "cv-spruce-theme") return;
-      setThemeOverride(e.newValue === "dark" || e.newValue === "light" ? e.newValue : null);
+      setThemeOverride(parseTheme(e.newValue));
     };
     mql.addEventListener("change", onSystemChange);
     window.addEventListener("storage", onStorage);
@@ -96,8 +101,10 @@ export function TopNav() {
     }
 
     document.documentElement.classList.toggle("dark", isDark);
-    themeMeta?.setAttribute("content", isDark ? "#111C18" : "#F6F7F2");
-    colorSchemeMeta?.setAttribute("content", themeOverride ?? "light dark");
+    const lime = themeOverride === "lime";
+    document.documentElement.classList.toggle("og-lime", lime);
+    themeMeta?.setAttribute("content", lime ? "#CCFF00" : isDark ? "#111C18" : "#F6F7F2");
+    colorSchemeMeta?.setAttribute("content", lime ? "light" : themeOverride ?? "light dark");
 
     if (themeOverride) {
       localStorage.setItem("cv-spruce-theme", themeOverride);
@@ -106,9 +113,11 @@ export function TopNav() {
     }
   }, [isDark, themeOverride]);
 
+  const nextTheme = isDark ? "lime" : themeOverride === "lime" ? "light" : "dark";
+  const ThemeIcon = { dark: Moon, lime: Citrus, light: Sun }[nextTheme];
+  const themeLabel = "Switch to " + (nextTheme === "lime" ? "OG lime" : nextTheme) + " mode";
   const handleToggleTheme = () => {
-    const nextDark = !isDark;
-    setThemeOverride(nextDark === systemDark ? null : nextDark ? "dark" : "light");
+    setThemeOverride(nextTheme === (systemDark ? "dark" : "light") ? null : nextTheme);
   };
 
   return (
@@ -205,14 +214,11 @@ export function TopNav() {
               variant="ghost"
               size="icon"
               onClick={handleToggleTheme}
-              aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
+              aria-label={themeLabel}
+              title={themeLabel}
               className="h-9 w-9 rounded-full"
             >
-              {isDark ? (
-                <Sun className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-              ) : (
-                <Moon className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-              )}
+              <ThemeIcon className="h-4 w-4" />
             </Button>
 
             {user ? (
