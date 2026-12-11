@@ -11,6 +11,7 @@ import Index from "./pages/Index";
 
 // Route-level code splitting so Quick Tailor (/) loads fast
 const DiscoverPage = lazy(() => import("./pages/DiscoverPage"));
+const TodayPage = lazy(() => import("./pages/TodayPage"));
 const BoardPage = lazy(() => import("./pages/BoardPage"));
 const ApplicationDetailPage = lazy(() => import("./pages/ApplicationDetailPage"));
 const ProfilePage = lazy(() => import("./pages/ProfilePage"));
@@ -25,6 +26,7 @@ const RouteFallback = () => (
 );
 
 const getPageTitle = (pathname: string): string => {
+  if (pathname === "/today") return "Today | CV Spruce";
   if (pathname === "/") return "Quick Tailor | CV Spruce";
   if (pathname.startsWith("/discover")) return "Discover Jobs | CV Spruce";
   if (pathname.startsWith("/board")) return "Application Board | CV Spruce";
@@ -52,6 +54,7 @@ const AnimatedRoutes = () => {
           <Routes location={location}>
             <Route path="/" element={<Index />} />
             <Route path="/discover" element={<DiscoverPage />} />
+            <Route path="/today" element={<TodayPage />} />
             <Route path="/board" element={<BoardPage />} />
             <Route path="/applications/:id" element={<ApplicationDetailPage />} />
             <Route path="/profile" element={<ProfilePage />} />

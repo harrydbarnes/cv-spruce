@@ -123,7 +123,7 @@ export default function DiscoverPage() {
     typeof window !== "undefined" ? readBoardKey(accountKey(REED_API_KEY_KEY, user?.id)) || "" : ""
   );
 
-  const [filterText, setFilterText] = useState("");
+  const [filterText, setFilterText] = useState(() => new URLSearchParams(window.location.search).get("q") ?? "");
   const [onlyRemote, setOnlyRemote] = useState(false);
   const [hideDisliked, setHideDisliked] = useState(true);
 

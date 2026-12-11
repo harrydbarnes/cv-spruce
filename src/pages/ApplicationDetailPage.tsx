@@ -1,3 +1,5 @@
+import { closing, changeClosing } from "@/lib/today";
+import { CvReview } from "@/components/CvReview";
 import { useState, useMemo, useRef, useCallback } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import {
@@ -842,6 +844,11 @@ export default function ApplicationDetailPage() {
               </CardHeader>
               <CardContent className="space-y-3">
                 <div className="space-y-1">
+                  <Label htmlFor="closing-date" className="text-xs">Closing date</Label>
+                  <Input type="date" id="closing-date" value={closing(app.notes)}
+                    onChange={e => void updateApplication(app.id, { notes: changeClosing(app.notes, e.target.value) })} />
+                </div>
+                <div className="space-y-1">
                   <Label htmlFor="followup-date" className="text-xs">
                     Next Follow-Up Reminder
                   </Label>
@@ -942,7 +949,8 @@ export default function ApplicationDetailPage() {
               </TabsList>
 
               {/* CV Tab */}
-              <TabsContent value="cv" className="mt-4">
+              <TabsContent value="cv" className="mt-4 space-y-4">
+                <CvReview cv={app.tailoredCv} source={masterCvText} />
                 <Card className="border-border bg-card">
                   <CardHeader className="flex-row flex-wrap items-center justify-between gap-2 space-y-0 pb-3">
                     <div>

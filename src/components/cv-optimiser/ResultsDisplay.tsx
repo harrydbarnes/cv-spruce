@@ -1,3 +1,4 @@
+import { CvReview } from "@/components/CvReview";
 import { memo, useState } from "react";
 import { FileText, Mail, MessageSquare, TrendingUp, Target, ExternalLink, Kanban, Printer } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -134,6 +135,7 @@ const ResultsDisplay = ({
         </div>
       </div>
 
+      <CvReview cv={data.tailored_cv} source={originalCvText} />
       <OutputCard
         title="Tailored CV"
         icon={<FileText className="h-5 w-5" />}

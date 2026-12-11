@@ -1,3 +1,4 @@
+import { agenda, changeClosing, closing, comparison, qualityChecks } from "./today";
 import { outcomes, titleSignals } from "./outcomes";
 import { describe, it, expect } from "vitest";
 import {
@@ -149,4 +150,33 @@ it("limits ranking changes and does not transfer seniority alone", () => {
   expect(score("Operations Director").adjustment).toBe(5);
   expect(score("Senior Design Manager").adjustment).toBe(0);
   expect(titleSignals([], [baseApp({ status: "rejected" })])("Engineer").adjustment).toBe(-1);
+});
+
+describe("Today", () => {
+  it("keeps deadlines separate from reminders and excludes closed applications", () => {
+    const now = new Date(2026, 11, 11, 14);
+    const due = baseApp({ status: "saved", notes: "Closing: 2026-12-11" });
+    const stale = baseApp({ appliedAt: "2026-11-11" });
+    const result = agenda([due, stale, baseApp({status:"rejected", nextFollowUpAt:"2026-12-01"}),
+      baseApp({ status: "saved", notes: "Closing: 2026-12-10" }), baseApp({ nextFollowUpAt:"2027-01-01" })], now);
+    expect(result.urgent).toEqual([due]);
+    expect(result.reminders).toEqual([stale]);
+  });
+  it("edits a batch deadline without losing private notes", () => {
+    const notes = changeClosing("Posted: 2026-12-01\nClosing: 2026-12-19\nAsk about benefits", "2026-12-20");
+    expect(closing(notes)).toBe("2026-12-20");
+    expect(changeClosing(notes, "")).toBe("Posted: 2026-12-01\nAsk about benefits");
+  });
+  it("distinguishes hybrid arrangements and missing pay", () => {
+    const rows = new Map(comparison(baseApp({jobSpecText:"Hybrid: remote on Fridays", location:"London"})).map(([k,v]) => [k,v]));
+    expect(rows.get("Working pattern")).toBe("Hybrid · London");
+    expect(rows.get("Salary")).toBe("Not listed");
+  });
+  it("identifies unsupported numbers, repeats and vague bullets", () => {
+    const bullet = "- Responsible for managing campaign budgets of £50,000";
+    const checks = qualityChecks([bullet,bullet,"Cut waste by 20%"].join("\n"), "Budget £50000").join("\n");
+    expect(checks).toContain("source: 20%");
+    expect(checks).toContain("Repeated line");
+    expect(checks).toContain("Name your contribution");
+  });
 });

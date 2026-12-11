@@ -2,6 +2,7 @@ import { useState, useEffect, lazy, Suspense } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { motion } from "framer-motion";
 import {
+  CalendarDays,
   Sparkles,
   Compass,
   Kanban,
@@ -37,6 +38,7 @@ const ApiKeysDialog = lazy(() =>
 );
 
 const NAV_ITEMS = [
+  { to: "/today", label: "Today", icon: CalendarDays },
   { to: "/", label: "Quick Tailor", icon: Sparkles },
   { to: "/discover", label: "Discover", icon: Compass },
   { to: "/board", label: "Board", icon: Kanban },
@@ -121,7 +123,7 @@ export function TopNav() {
         aria-label="Primary"
         className="sticky top-0 z-40 w-full overflow-x-hidden border-b border-border/80 bg-background/85 backdrop-blur-md print:hidden"
       >
-        <div className="container mx-auto flex h-14 max-w-6xl items-center justify-between gap-1.5 px-2.5 sm:gap-3 sm:px-4">
+        <div className="container mx-auto flex min-h-14 py-2 flex-wrap md:flex-nowrap max-w-6xl items-center justify-between gap-1.5 px-2.5 sm:gap-3 sm:px-4">
           {/* Brand */}
           <Link
             to="/"
@@ -134,7 +136,7 @@ export function TopNav() {
           </Link>
 
           {/* Animated Mode Tabs */}
-          <div className="flex min-w-0 items-center gap-0.5 rounded-full border border-border bg-card/70 p-0.5 sm:gap-1 sm:p-1 shadow-sm">
+          <div className="order-last md:order-none flex w-full md:w-auto justify-between min-w-0 items-center gap-0.5 rounded-full border border-border bg-card/70 p-0.5 sm:gap-1 sm:p-1 shadow-sm">
             {NAV_ITEMS.map(({ to, label, icon: Icon }) => {
               const active =
                 to === "/"
@@ -147,7 +149,7 @@ export function TopNav() {
                   to={to}
                   aria-label={label}
                   className={cn(
-                    "relative inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs font-semibold transition-colors sm:px-3.5",
+                    "relative inline-flex items-center gap-1.5 rounded-full px-1.5 py-2 text-[11px] sm:text-xs font-semibold transition-colors sm:px-3 lg:px-3.5",
                     active
                       ? "text-primary-foreground"
                       : "text-foreground/80 hover:text-foreground"
@@ -166,8 +168,8 @@ export function TopNav() {
                     />
                   )}
                   <span className="relative z-10 flex items-center gap-1.5">
-                    <Icon className="h-3.5 w-3.5 shrink-0" />
-                    <span className="hidden md:inline whitespace-nowrap">{label}</span>
+                    <Icon className="hidden sm:block h-3.5 w-3.5 shrink-0" />
+                    <span className="whitespace-nowrap">{label}</span>
                   </span>
                 </Link>
               );
