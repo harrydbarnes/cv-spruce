@@ -19,7 +19,15 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
       - name: Check history for secrets without printing their values
-        run: docker run --rm --network none -v "$GITHUB_WORKSPACE:/src:ro" -w /src -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0=/src zricethezav/gitleaks:v8.24.2 git --redact --no-banner .
+        run: |
+          report=$(mktemp -d)
+          trap 'rm -rf "$report"' EXIT
+          status=0
+          docker run --rm --network none -v "$report:/report" -v "$GITHUB_WORKSPACE:/src:ro" -w /src -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0=/src zricethezav/gitleaks:v8.24.2@sha256:b5918eb91b8d2473cec722f066abb4352e4ffdc4ec9f4283ec143aba9ec9ebc4 git --redact --no-banner --report-format json --report-path /report/results.json . || status=$?
+          if [ -f "$report/results.json" ]; then
+            jq -c '.[] | {RuleID, File, StartLine, Commit}' "$report/results.json"
+          fi
+          exit "$status"
   dependencies:
     runs-on: ubuntu-latest
     steps:
