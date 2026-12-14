@@ -1,0 +1,4 @@
+# Local storage name for applications, not a credential
+1a7baa10f6e03fbdb343b1f3cd088777bcf46a74:src/hooks/use-applications.ts:generic-api-key:6
+# Synthetic numbered test key in Gemini client tests
+c707c1b985702731d08354bc0de671d73018a7d4:src/test/gemini-api.test.ts:generic-api-key:13
