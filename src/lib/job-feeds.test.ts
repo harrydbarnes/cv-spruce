@@ -1,3 +1,4 @@
+import { careerFit } from "./career-fit";
 import { describe, it, expect } from "vitest";
 import {
   stripHtml,
@@ -71,5 +72,30 @@ describe("job-feeds", () => {
     expect(goodScore.matchReasons.length).toBeGreaterThan(0);
     expect(badScore.matchScore!).toBeLessThan(goodScore.matchScore!);
     expect(badScore.skillGaps.some((g) => g.toLowerCase().includes("dealbreaker"))).toBe(true);
+  });
+});
+
+describe("transferable skills", () => {
+  const analyse = careerFit({
+    ...EMPTY_CAREER_PROFILE, skills: ["R", "C", "C++", "SQL", "sql", "Java", ""],
+    preferences: { ...EMPTY_CAREER_PROFILE.preferences, targetRoles: ["Developer"],
+      workMode: "remote", dealbreakers: ["night shifts"], evidence: [
+        { id: "1", verified: false, context: "", action: "SQL and C++", result: "Draft" },
+        { id: "2", verified: true, context: "", action: "Automated SQL reports", result: "Saved time" },
+      ] },
+  });
+  it("does not confuse partial names or count duplicate skills", () => {
+    expect(analyse(makeJob({ description: "JavaScript, C# and SQL" })).skills).toEqual(["SQL"]);
+  });
+  it("suggests a verified achievement for a different title", () => {
+    const fit = analyse(makeJob({ description: "C++ and SQL" }));
+    expect(fit.skills).toEqual(["C++", "SQL"]);
+    expect(fit.adjacent).toBe(true);
+    expect(fit.example?.id).toBe("2");
+  });
+  it("respects remote preferences, exclusions and existing target titles", () => {
+    for (const override of [{ remote: false }, { title: "Developer" }, { description: "Night shifts" }]) {
+      expect(analyse(makeJob({ tags: ["C++", "SQL"], ...override })).adjacent).toBe(false);
+    }
   });
 });

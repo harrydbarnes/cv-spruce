@@ -7,7 +7,7 @@ import { BrowserRouter, Routes, Route, useLocation, useNavigationType } from "re
 import { AnimatePresence, MotionConfig, motion } from "framer-motion";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { TopNav } from "@/components/layout/TopNav";
-import Index from "./pages/Index";
+const Index = lazy(() => import("./pages/Index"));
 
 // Route-level code splitting so Quick Tailor (/) loads fast
 const DiscoverPage = lazy(() => import("./pages/DiscoverPage"));

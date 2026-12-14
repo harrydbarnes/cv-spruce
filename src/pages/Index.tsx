@@ -24,7 +24,7 @@ import ApiKeyInput from "@/components/cv-optimiser/ApiKeyInput";
 import FileUpload, { type SavedCV } from "@/components/cv-optimiser/FileUpload";
 import JobSpecInput from "@/components/cv-optimiser/JobSpecInput";
 import LoadingSkeleton from "@/components/cv-optimiser/LoadingSkeleton";
-import ResultsDisplay from "@/components/cv-optimiser/ResultsDisplay";
+const ResultsDisplay = lazy(() => import("@/components/cv-optimiser/ResultsDisplay"));
 import TailorSection from "@/components/cv-optimiser/TailorSection";
 import GenerateButton from "@/components/cv-optimiser/GenerateButton";
 import Footer from "@/components/Footer";
@@ -583,12 +583,14 @@ const Index = () => {
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.3 }}
               >
+                <Suspense fallback={<p role="status">Opening your documents…</p>}>
                 <ResultsDisplay
                   data={results}
                   originalCvText={source.cvText}
                   onSaveToBoard={handleOpenSaveDialog}
                   savedToBoard={savedToBoard}
                 />
+                </Suspense>
               </motion.div>
             )}
           </AnimatePresence>

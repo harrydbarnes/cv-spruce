@@ -1,3 +1,4 @@
+import { careerFit } from "@/lib/career-fit";
 import { localStorage } from "@/lib/workspace-storage";
 import { accountKey } from "@/lib/account-storage";
 import { useState, useEffect, useCallback } from "react";
@@ -222,9 +223,10 @@ export function useJobDiscovery(
         )
       );
 
+      const analyse = careerFit(profile);
       const scoredNew = fetched.map((job) => ({
         ...job,
-        ...computeHeuristicMatchScore(job, profile),
+        ...computeHeuristicMatchScore(job, profile, analyse),
       }));
 
       const prevMap = new Map(jobs.map((j) => [`${j.source}:${j.externalId}`, j]));

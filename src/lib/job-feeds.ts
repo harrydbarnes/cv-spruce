@@ -1,3 +1,4 @@
+import { careerFit } from "./career-fit";
 import { localStorage, sessionStorage } from "@/lib/workspace-storage";
 import { accountKey } from "@/lib/account-storage";
 import { callStructuredAi } from "./ai-client";
@@ -550,9 +551,10 @@ export function deduplicateJobs(jobs: DiscoveredJob[]): DiscoveredJob[] {
  */
 export function computeHeuristicMatchScore(
   job: DiscoveredJob,
-  profile: CareerProfile
+  profile: CareerProfile,
+  analyse = careerFit(profile)
 ): Pick<DiscoveredJob, "matchScore" | "matchReasons" | "skillGaps"> {
-  const haystack = `${job.title} ${job.company} ${job.location} ${job.tags.join(" ")} ${job.description}`.toLowerCase();
+  const fit = analyse(job);
   const titleLower = job.title.toLowerCase();
 
   let score = 45;
@@ -560,9 +562,7 @@ export function computeHeuristicMatchScore(
   const gaps: string[] = [];
 
   // Target roles check
-  const matchedRoles = profile.preferences.targetRoles.filter((role) =>
-    titleLower.includes(role.toLowerCase()) || haystack.includes(role.toLowerCase())
-  );
+  const matchedRoles = fit.roles;
   if (matchedRoles.length > 0) {
     score += 20;
     reasons.push(`Matches target role: ${matchedRoles[0]}`);
@@ -570,9 +570,7 @@ export function computeHeuristicMatchScore(
 
   // Skills overlap
   if (profile.skills.length > 0) {
-    const matchedSkills = profile.skills.filter((s) =>
-      haystack.includes(s.toLowerCase())
-    );
+    const matchedSkills = fit.skills;
     const ratio = matchedSkills.length / Math.min(profile.skills.length, 8);
     score += Math.round(Math.min(25, ratio * 25));
     if (matchedSkills.length > 0) {
@@ -594,9 +592,7 @@ export function computeHeuristicMatchScore(
   }
 
   // Dealbreakers penalty
-  const triggeredDealbreakers = profile.preferences.dealbreakers.filter((db) =>
-    haystack.includes(db.toLowerCase())
-  );
+  const triggeredDealbreakers = fit.conflicts;
   if (triggeredDealbreakers.length > 0) {
     score -= 30;
     gaps.push(`Dealbreaker mentioned: ${triggeredDealbreakers.join(", ")}`);

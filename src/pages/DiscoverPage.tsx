@@ -1,3 +1,4 @@
+import { careerFit } from "@/lib/career-fit";
 import { sessionStorage } from "@/lib/workspace-storage";
 import { useAuth } from "@/contexts/AuthContext";
 import { accountKey } from "@/lib/account-storage";
@@ -301,20 +302,25 @@ export default function DiscoverPage() {
 
   const [personalise, setPersonalise] = useState(true);
   const signals = useMemo(() => titleSignals(jobs, applications), [jobs, applications]);
-  const visibleJobs = useMemo(() => {
-    const q = filterText.trim().toLowerCase();
-    const filtered = jobs.filter((job) => {
-      if (hideDisliked && (job.feedback === "disliked" || job.feedback === "hidden")) return false;
-      if (onlyRemote && !job.remote) return false;
-      if (!q) return true;
-      return `${job.title} ${job.company} ${job.location} ${job.tags.join(" ")}`
-        .toLowerCase()
-        .includes(q);
+  const [adjacentOnly, setAdjacentOnly] = useState(false);
+  const [limit, setLimit] = useState(20);
+  const ranked = useMemo(() => {
+    const analyse = careerFit(profile);
+    const rows = jobs.map(job => {
+      const signal = signals(job.title);
+      return { job, signal, fit: analyse(job), rank: (job.matchScore ?? 0) + signal.adjustment,
+        search: [job.title, job.company, job.location, ...job.tags].join(" ").toLowerCase() };
     });
-    if (!personalise) return filtered;
-    const rank = (job: DiscoveredJob) => (job.matchScore ?? 0) + signals(job.title).adjustment;
-    return filtered.sort((a, b) => rank(b) - rank(a));
-  }, [jobs, filterText, onlyRemote, hideDisliked, personalise, signals]);
+    return personalise ? rows.sort((a, b) => b.rank - a.rank) : rows;
+  }, [profile, jobs, signals, personalise]);
+  const query = filterText.trim().toLowerCase();
+  const filtered = useMemo(() => ranked.filter(({ job, search }) =>
+    !(hideDisliked && (job.feedback === "disliked" || job.feedback === "hidden"))
+    && (!onlyRemote || job.remote) && search.includes(query)
+  ), [ranked, query, onlyRemote, hideDisliked]);
+  const adjacent = useMemo(() => filtered.filter(row => row.fit.adjacent), [filtered]);
+  const visibleJobs = adjacentOnly ? adjacent : filtered;
+  useEffect(() => setLimit(20), [query, onlyRemote, hideDisliked, adjacentOnly, personalise]);
 
   return (
     <div className="min-h-screen bg-background">
@@ -605,7 +611,7 @@ export default function DiscoverPage() {
           </Card>
 
           {/* Feed Results (shown first on mobile, right 2 columns on desktop) */}
-          <div className="order-1 space-y-4 lg:order-2 lg:col-span-2">
+          <div className="order-1 min-w-0 space-y-4 lg:order-2 lg:col-span-2">
             {/* Filter bar */}
             <label className="flex items-start gap-2 text-sm">
               <input type="checkbox" checked={personalise} onChange={e => setPersonalise(e.target.checked)} className="mt-1" />
@@ -645,7 +651,22 @@ export default function DiscoverPage() {
               </div>
             )}
 
-            {visibleJobs.length === 0 ? (
+            {(adjacent.length > 0 || adjacentOnly) && (
+              <label className="flex cursor-pointer items-center gap-3 rounded-xl border bg-card p-4">
+                <Switch checked={adjacentOnly} onCheckedChange={setAdjacentOnly} />
+                <span className="text-sm font-semibold">Explore other job titles ({adjacent.length})
+                  <span className="block text-xs font-normal text-muted-foreground">Outside your target titles, mentioning at least two of your skills. Check the requirements before applying.</span>
+                </span>
+              </label>
+            )}
+            {visibleJobs.length === 0 && jobs.length > 0 ? (
+              <div className="rounded-xl border border-dashed p-6 text-center">
+                <p role="status">No roles match these filters.</p>
+                <Button className="mt-3" onClick={() => {
+                  setFilterText(""); setOnlyRemote(false); setHideDisliked(false); setAdjacentOnly(false);
+                }}>Clear filters</Button>
+              </div>
+            ) : visibleJobs.length === 0 ? (
               <Card className="border-dashed border-border bg-card/60">
                 <CardContent className="flex flex-col items-center justify-center py-14 text-center">
                   <Compass className="mb-3 h-10 w-10 text-primary/70" />
@@ -661,9 +682,8 @@ export default function DiscoverPage() {
               </Card>
             ) : (
               <div className="space-y-3">
-                <h2 className="sr-only">Matching Roles</h2>
-                {visibleJobs.map((job) => {
-                  const signal = signals(job.title);
+                <h2 className="text-sm font-medium" role="status">Showing {Math.min(limit, visibleJobs.length)} of {visibleJobs.length} matching roles</h2>
+                {visibleJobs.slice(0, limit).map(({ job, fit, signal }) => {
                   const safeJobUrl = getSafeHttpUrl(job.url);
                   const existing = findMatchingApplication(job, applications);
                   const showSavedPassReasons = !hideDisliked && job.feedback === "disliked";
@@ -671,7 +691,7 @@ export default function DiscoverPage() {
                   return (
                   <Card
                     key={job.id}
-                    className="discover-job-card border-border bg-card transition-all hover:neon-glow"
+                    className="discover-job-card [overflow-wrap:anywhere] border-border bg-card transition-all hover:neon-glow"
                   >
                     <CardContent className="p-5">
                       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
@@ -722,6 +742,17 @@ export default function DiscoverPage() {
                         )}
                       </div>
 
+                      {(fit.adjacent || fit.example || fit.conflicts.length > 0) && (
+                        <div className="mt-3 space-y-2 rounded-lg bg-background/70 p-3 text-sm [overflow-wrap:anywhere]">
+                          {fit.adjacent && <p><strong>Transferable skills:</strong> {fit.skills.slice(0, 5).join(", ")}</p>}
+                          {fit.conflicts.length > 0 && <p><strong>Check your dealbreakers:</strong> {fit.conflicts.join(", ")}</p>}
+                          {fit.example && <details>
+                            <summary className="cursor-pointer py-1 font-medium">Verified example to use in your application</summary>
+                            <p>{fit.example.action}</p>
+                            <p className="mt-1 font-medium">{fit.example.result}</p>
+                          </details>}
+                        </div>
+                      )}
                       {(job.matchReasons.length > 0 || job.skillGaps.length > 0) && (
                         <div className="mt-3 flex flex-wrap gap-1.5">
                           {job.matchReasons.map((r, idx) => (
@@ -836,6 +867,11 @@ export default function DiscoverPage() {
                   </Card>
                   );
                 })}
+                {visibleJobs.length > limit && (
+                  <Button variant="outline" className="min-h-11 w-full" onClick={() => setLimit(n => n + 20)}>
+                    Show {Math.min(20, visibleJobs.length - limit)} more roles
+                  </Button>
+                )}
               </div>
             )}
           </div>
