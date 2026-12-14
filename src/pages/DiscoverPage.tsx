@@ -1,3 +1,4 @@
+import { sessionStorage } from "@/lib/workspace-storage";
 import { useAuth } from "@/contexts/AuthContext";
 import { accountKey } from "@/lib/account-storage";
 import { titleSignals } from "@/lib/outcomes";

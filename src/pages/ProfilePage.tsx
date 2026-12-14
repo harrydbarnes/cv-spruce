@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { useState } from "react";
 import {
   UserCircle2,
@@ -211,6 +212,7 @@ export default function ProfilePage() {
         </div>
 
         <nav aria-label="Profile sections" className="jump-links paper p-1">
+          <Link to="/privacy">Privacy centre</Link>
           {["Goals", "Basics", "Skills", "Evidence", "Experience", "Education", "Backup"].map(name =>
             <a key={name} href={"#" + name.toLowerCase()}>{name}</a>)}
         </nav>

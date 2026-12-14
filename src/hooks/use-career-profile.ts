@@ -1,3 +1,4 @@
+import { localStorage } from "@/lib/workspace-storage";
 import { accountKey } from "@/lib/account-storage";
 import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { useAuth } from "@/contexts/AuthContext";
@@ -39,6 +40,7 @@ function saveLocalProfile(profile: CareerProfile, userId?: string) {
 
 export function useCareerProfile() {
   const { user } = useAuth();
+  const pendingKey = accountKey("cv-spruce-profile-pending", user?.id);
   const [profile, setProfile] = useState<CareerProfile>(() => loadLocalProfile(user?.id));
   const profileRef = useRef(profile);
   const pendingWrite = useRef(Promise.resolve());
@@ -49,6 +51,12 @@ export function useCareerProfile() {
   useEffect(() => {
     if (!user || !supabase) return;
     let active = true;
+    if (localStorage.getItem(pendingKey)) {
+      window.dispatchEvent(new CustomEvent("cv-spruce-sync-error", {
+        detail: "Your profile has unconfirmed changes here. Review it before saving again to replace the cloud copy.",
+      }));
+      return;
+    }
     const profileAtRequest = profileRef.current;
     setLoading(true);
 
@@ -107,19 +115,21 @@ export function useCareerProfile() {
     return () => {
       active = false;
     };
-  }, [user]);
+  }, [user, pendingKey]);
 
   const updateProfile = useCallback(
     async (updater: CareerProfile | ((prev: CareerProfile) => CareerProfile)) => {
       const current = profileRef.current;
       const nextProfile = typeof updater === "function" ? updater(current) : updater;
-      if (nextProfile === current) return;
+      if (nextProfile === current && !localStorage.getItem(pendingKey)) return;
       profileRef.current = nextProfile;
       saveLocalProfile(nextProfile, user?.id);
       setProfile(nextProfile);
 
       const client = supabase;
       if (user && client) {
+        const ticket = crypto.randomUUID();
+        localStorage.setItem(pendingKey, ticket);
         setSaving(true);
         const write = pendingWrite.current.then(async () => {
           try {
@@ -141,6 +151,7 @@ export function useCareerProfile() {
               { onConflict: "user_id" }
             );
             if (error) throw error;
+            if (localStorage.getItem(pendingKey) === ticket) localStorage.removeItem(pendingKey);
           } catch {
             window.dispatchEvent(new CustomEvent("cv-spruce-sync-error", { detail: "Your profile could not sync. Your latest changes may only be on this device. Check your connection and save again." }));
           }
@@ -150,7 +161,7 @@ export function useCareerProfile() {
         if (pendingWrite.current === write) setSaving(false);
       }
     },
-    [user]
+    [user, pendingKey]
   );
 
   const recordFeedbackSignal = useCallback(

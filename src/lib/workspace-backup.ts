@@ -1,3 +1,4 @@
+import { localStorage } from "@/lib/workspace-storage";
 import { accountKey } from "@/lib/account-storage";
 export interface WorkspaceBackupV1 {
   schemaVersion: 1;

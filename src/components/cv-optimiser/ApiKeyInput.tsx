@@ -1,3 +1,4 @@
+import { privateMode } from "@/lib/workspace-storage";
 import { useState, memo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Eye, EyeOff, Key, Info, Check } from "lucide-react";
@@ -88,6 +89,7 @@ const ApiKeyInput = ({ value, onChange, saveKey, onSaveKeyChange, provider = "ge
         <div className="flex items-center gap-2">
           <Label htmlFor="save-key" className="text-xs cursor-pointer">Save API Key</Label>
           <Switch
+            disabled={privateMode}
             id="save-key"
             checked={saveKey}
             onCheckedChange={onSaveKeyChange}
@@ -95,8 +97,8 @@ const ApiKeyInput = ({ value, onChange, saveKey, onSaveKeyChange, provider = "ge
         </div>
       </div>
       <p className="mb-2 text-xs text-muted-foreground">
-        {saveKey
-          ? `Your key is stored in your browser's local storage and never sent to any server other than the ${providerName} API.`
+        {privateMode ? "Private session: your key is held in memory only." : saveKey
+          ? `Your key is stored in your browser's local storage for seven days and never sent to any server other than the ${providerName} API.`
           : `Your key is stored only in this browser session and never sent to any server other than the ${providerName} API.`}
       </p>
       <div className="relative">

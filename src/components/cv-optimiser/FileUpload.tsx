@@ -139,8 +139,7 @@ const FileUpload = ({
 
       {selectedModel && (
         <p className="mb-2 text-xs text-muted-foreground">
-          Your CV is stored locally in your browser. It is sent to the {MODEL_PROVIDER_NAMES[selectedModel]} API for processing but
-          is not stored on our servers.
+          Text extraction runs in your browser. Generating sends the CV to {MODEL_PROVIDER_NAMES[selectedModel]}.
         </p>
       )}
 

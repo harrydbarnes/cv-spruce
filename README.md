@@ -51,14 +51,14 @@ bun run build       # Production bundle
 ## Enabling Cloud Accounts & Daily Job Scanning (Optional) ☁️
 
 1. Create a free [Supabase](https://supabase.com/) project.
-2. Run [`supabase/migrations/001_initial_schema.sql`](./supabase/migrations/001_initial_schema.sql) and [`002_workspace_drafts.sql`](./supabase/migrations/002_workspace_drafts.sql) in the Supabase SQL Editor. Existing deployments must also apply the second migration for draft sync.
+2. Run [`supabase/migrations/001_initial_schema.sql`](./supabase/migrations/001_initial_schema.sql) and [`002_workspace_drafts.sql`](./supabase/migrations/002_workspace_drafts.sql) in the Supabase SQL Editor. Apply [003_account_privacy.sql](./supabase/migrations/003_account_privacy.sql) after both on a dedicated CV Spruce project. It adds linked-record ownership checks and permanent self-deletion of the authenticated user after a fresh sign-in. Do not enable deletion on a shared Auth project.
 3. Copy `.env.example` to `.env` and set:
    ```env
    VITE_SUPABASE_URL=https://<your-project>.supabase.co
    VITE_SUPABASE_ANON_KEY=<your-anon-key>
    ```
    For GitHub Pages deployments, add those two keys as **Repository Secrets** (`VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`).
-4. (Optional) Deploy the Edge Functions for daily `pg_cron` scanning and server-side URL extraction:
+4. (Optional) Deploy the Edge Functions for daily `pg_cron` scanning and retiring the previous proxy:
    ```sh
    # Set JOB_SCANNER_SECRET (random, at least 32 chars) in Edge Function secrets.
    # Store the same value as job_scanner_secret in Vault. Update existing cron
@@ -83,3 +83,10 @@ bun run build       # Production bundle
 * **Reed.co.uk API Integration**: Additional UK-native job board alongside Adzuna UK (`gb`), Ashby, Greenhouse, and Lever.
 
 Happy sprucing! 🌲✨
+
+## Privacy deployment checks
+
+* The Pages build does not deploy database migrations or Edge Functions. Back up the dedicated project, run migrations in order, update the scheduler and redeploy both functions. Verify a scheduled request succeeds and requests without the scheduler secret fail.
+* Verify email, OTP and sign-in rate limits, redirect allowlists and bot protection in the Supabase dashboard. Confirm two disposable accounts remain isolated and test deletion against a staging project before production. The local PostgreSQL regression test models the auth schema; it does not verify the hosted settings.
+* Profile → Privacy centre provides a temporary in-memory workspace, export and scoped removal. Private sessions do not clear browser history or provider logs. A saved provider key expires after seven days, enforced when the app reads it. Close other tabs before clearing.
+* For origin isolation, use a dedicated hostname. Before switching DNS, update the Vite base, manifest scope, share target, auth redirects and Pages routing, and export existing browser data. A new origin cannot read old local data. Keep the old site accessible for migration.

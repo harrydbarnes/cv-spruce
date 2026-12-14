@@ -1,3 +1,4 @@
+import { localStorage } from "@/lib/workspace-storage";
 import { accountKey } from "@/lib/account-storage";
 import { useState, useEffect, useCallback } from "react";
 import { useAuth } from "@/contexts/AuthContext";

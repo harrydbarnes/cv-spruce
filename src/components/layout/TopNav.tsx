@@ -1,3 +1,4 @@
+import { privateMode, localStorage } from "@/lib/workspace-storage";
 import { useState, useEffect, lazy, Suspense } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { motion } from "framer-motion";
@@ -80,7 +81,7 @@ export function TopNav() {
     const mql = window.matchMedia("(prefers-color-scheme: dark)");
     const onSystemChange = (e: MediaQueryListEvent) => setSystemDark(e.matches);
     const onStorage = (e: StorageEvent) => {
-      if (e.key !== "cv-spruce-theme") return;
+      if (privateMode || e.key !== "cv-spruce-theme") return;
       setThemeOverride(parseTheme(e.newValue));
     };
     mql.addEventListener("change", onSystemChange);
@@ -221,7 +222,7 @@ export function TopNav() {
               <ThemeIcon className="h-4 w-4" />
             </Button>
 
-            {user ? (
+            {privateMode ? <Link to="/privacy" className="rounded-full bg-primary text-primary-foreground p-2 text-xs">Private</Link> : user ? (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button
@@ -269,6 +270,7 @@ export function TopNav() {
         </div>
       </nav>
 
+      {privateMode && <div className="bg-secondary p-2 text-center text-xs">Private session · Work clears on reload. <Link className="underline" to="/privacy">End session</Link></div>}
       {syncError && <div role="alert" className="flex flex-wrap items-center justify-between gap-2 border-b border-destructive/30 bg-background px-4 py-2 text-sm text-destructive"><span>{syncError}</span><button type="button" className="underline" onClick={() => setSyncError("")}>Dismiss</button></div>}
       <Suspense fallback={null}>
         {authOpen && <AuthDialog open={authOpen} onOpenChange={setAuthOpen} />}

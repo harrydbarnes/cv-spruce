@@ -1,5 +1,5 @@
 /* Utility functions for extracting text from uploaded files.
- * Uses pdf.js and mammoth.js loaded via CDN (available on window).
+ * Uses pdf.js and mammoth.js bundled locally (available on window).
  * All processing happens client-side in the browser.
  */
 
@@ -13,18 +13,6 @@ declare global {
     mammoth: any;
   }
 }
-
-/**
- * CORS Proxy URL for fetching external content.
- * WARNING: This uses a public proxy service (CodeTabs).
- * This exposes the requested URL and potentially the content to the third-party service.
- * It is used here for demonstration/client-side-only purposes.
- *
- * SECURITY: In a production environment, this should be replaced with a secure,
- * self-hosted backend proxy to prevent SSRF risks and ensure data privacy.
- * Do NOT use this with sensitive internal URLs or PII.
- */
-const CORS_PROXY_URL = "https://api.codetabs.com/v1/proxy?quest=";
 
 /** Extract text from a PDF file using pdf.js */
 async function extractFromPdf(file: File): Promise<string> {
@@ -126,7 +114,7 @@ function isPrivateIpParts(parts: number[]): boolean {
   return false;
 }
 
-/** Fetch text content from a URL via a CORS proxy */
+/** Fetch text content from a URL from supported public boards */
 export async function extractTextFromUrl(url: string): Promise<string> {
   if (!url.trim()) {
     throw new Error("Please enter a valid URL.");
@@ -147,7 +135,7 @@ export async function extractTextFromUrl(url: string): Promise<string> {
     );
   }
 
-  // STRICT SECURITY CHECK: Block loopback/local addresses to prevent SSRF via proxy
+  // STRICT SECURITY CHECK: Block loopback/local addresses to prevent SSRF during import
   const hostname = parsedUrl.hostname.toLowerCase();
 
   // 1. Explicit blocks for localhost variants
@@ -201,36 +189,45 @@ export async function extractTextFromUrl(url: string): Promise<string> {
       Array.from(parsedUrl.searchParams.keys()).some(k => /^(token|access_token|key|signature|auth|password)$/i.test(k))) {
     throw new Error("Use a public job link without credentials, or paste the description.");
   }
-  const proxyUrl = `${CORS_PROXY_URL}${encodeURIComponent(url)}`;
-
-  const response = await fetch(proxyUrl);
-  if (!response.ok) {
-    throw new Error(
-      `Could not fetch the URL. The page may be restricted or unavailable (status: ${response.status}).`
-    );
+  const parts = parsedUrl.pathname.split("/").filter(Boolean);
+  const [org, id] = parts;
+  const host = parsedUrl.hostname;
+  const valid = (v: string) => !!v && /^[a-z0-9_-]+$/i.test(v);
+  let endpoint: string;
+  let kind: "greenhouse" | "lever" | "ashby";
+  if (["boards.greenhouse.io", "job-boards.greenhouse.io"].includes(host) &&
+      valid(org) && id === "jobs" && /^\d+$/.test(parts[2])) {
+    kind = "greenhouse";
+    endpoint = "https://boards-api.greenhouse.io/v1/boards/" + org + "/jobs/" + parts[2];
+  } else if (host === "jobs.lever.co" && valid(org) && valid(id)) {
+    kind = "lever";
+    endpoint = "https://api.lever.co/v0/postings/" + org + "/" + id + "?mode=json";
+  } else if (host === "jobs.ashbyhq.com" && valid(org) && valid(id)) {
+    kind = "ashby";
+    endpoint = "https://api.ashbyhq.com/posting-api/job-board/" + org;
+  } else {
+    throw new Error("Direct import supports Greenhouse, Lever and Ashby job links. Paste the job description for other sites.");
   }
 
-  const html = await response.text();
-
-  // Basic HTML to text extraction: strip tags and decode entities
-  const doc = new DOMParser().parseFromString(html, "text/html");
-
-  // Remove script and style elements
-  doc.querySelectorAll("script, style, nav, footer, header").forEach((el) => el.remove());
-
-  const text = doc.body?.textContent || "";
-
-  // Clean up whitespace
-  const cleaned = text
-    .replace(/\s+/g, " ")
-    .replace(/\n\s*\n/g, "\n\n")
-    .trim();
-
-  if (!cleaned) {
-    throw new Error(
-      "No readable text could be extracted from the URL. Try pasting the content directly instead."
-    );
+  try {
+    const response = await fetch(endpoint, {
+      credentials: "omit", redirect: "error", referrerPolicy: "no-referrer",
+      cache: "no-store", signal: AbortSignal.timeout?.(15000),
+    });
+    if (!response.ok) throw new Error();
+    const data = await response.json();
+    const job = kind === "ashby" ? data.jobs.find((row: { jobUrl: string }) =>
+      typeof row.jobUrl === "string" && new URL(row.jobUrl).pathname.split("/")[2] === id) : data;
+    const raw = kind === "greenhouse" ? job.content : kind === "ashby" ? job.descriptionPlain :
+      [job.descriptionPlain, ...(job.lists ?? []).map((list: { content: string }) => list.content), job.additionalPlain].filter(Boolean).join("\n");
+    if (typeof raw !== "string" || !raw.trim()) throw new Error();
+    const template = document.createElement("template");
+    template.innerHTML = raw.replace(/&lt;/gi, "<").replace(/&gt;/gi, ">").replace(/<\/(p|li|div|h[1-6])>|<br\s*\/?>/gi, "\n");
+    template.content.querySelectorAll("script,style").forEach(el => el.remove());
+    const text = template.content.textContent?.trim();
+    if (!text) throw new Error();
+    return [job.title || job.text, job.publishedAt && "Published: " + job.publishedAt, text].filter(Boolean).join("\n\n");
+  } catch {
+    throw new Error("The job board could not provide this listing. Paste its description instead.");
   }
-
-  return cleaned;
 }

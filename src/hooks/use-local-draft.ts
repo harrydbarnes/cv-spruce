@@ -1,3 +1,4 @@
+import { localStorage } from "@/lib/workspace-storage";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/lib/supabase";

@@ -1,3 +1,4 @@
+import { localStorage } from "@/lib/workspace-storage";
 import { closing, changeClosing } from "@/lib/today";
 import { CvReview } from "@/components/CvReview";
 import { useState, useMemo, useRef, useCallback } from "react";

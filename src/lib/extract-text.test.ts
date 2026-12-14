@@ -88,29 +88,17 @@ describe("extractTextFromUrl Security Tests", () => {
     global.fetch = originalFetch;
   });
 
-  it("accepts valid HTTP URLs", async () => {
-    const mockResponse = {
-      ok: true,
-      text: async () => "<html><body>Valid Content</body></html>",
-    };
-    (global.fetch as Mock).mockResolvedValue(mockResponse);
-
-    const text = await extractTextFromUrl("http://example.com/job");
-    expect(text).toBe("Valid Content");
-    expect(global.fetch).toHaveBeenCalledWith(
-      expect.stringContaining("http%3A%2F%2Fexample.com%2Fjob")
-    );
-  });
-
-  it("accepts valid HTTPS URLs", async () => {
-    const mockResponse = {
-      ok: true,
-      text: async () => "<html><body>Secure Content</body></html>",
-    };
-    (global.fetch as Mock).mockResolvedValue(mockResponse);
-
-    const text = await extractTextFromUrl("https://example.com/job");
-    expect(text).toBe("Secure Content");
+  it.each([
+    ["job-boards.greenhouse.io/company/jobs/15", { content: "&lt;p&gt;Role&lt;/p&gt;" }, "boards-api.greenhouse.io"],
+    ["jobs.lever.co/company/abc", { descriptionPlain: "Role" }, "api.lever.co"],
+    ["jobs.ashbyhq.com/company/abc", { jobs: [{ jobUrl: "https://jobs.ashbyhq.com/company/abc", descriptionPlain: "Role" }] }, "api.ashbyhq.com"],
+  ] as const)("imports %s without passing query strings or credentials", async (path, data, host) => {
+    (global.fetch as Mock).mockResolvedValue({ok:true, json:async () => data});
+    expect(await extractTextFromUrl("https://" + path + "?ref=private")).toBe("Role");
+    const [url, opts] = (global.fetch as Mock).mock.calls[0];
+    expect(new URL(url).host).toBe(host);
+    expect(url).not.toContain("private");
+    expect(opts).toMatchObject({credentials:"omit", redirect:"error"});
   });
 
   it("rejects invalid protocols (javascript:)", async () => {
@@ -198,31 +186,9 @@ describe("extractTextFromUrl Security Tests", () => {
     );
   });
 
-  it("allows domains starting with private IP prefixes but NOT forming a full IP (e.g. 10.media.tumblr.com)", async () => {
-    const mockResponse = {
-      ok: true,
-      text: async () => "<html><body>Valid Content</body></html>",
-    };
-    (global.fetch as Mock).mockResolvedValue(mockResponse);
-
-    const text = await extractTextFromUrl("http://10.media.tumblr.com/post");
-    expect(text).toBe("Valid Content");
-  });
-
-  it("allows domains with numbers that are not private IPs", async () => {
-    const mockResponse = {
-      ok: true,
-      text: async () => "<html><body>Valid Content</body></html>",
-    };
-    (global.fetch as Mock).mockResolvedValue(mockResponse);
-
-    // 8.8.8.8 is public Google DNS
-    const text = await extractTextFromUrl("http://8.8.8.8/dns");
-    expect(text).toBe("Valid Content");
-
-    // 1.1.1.1 is public Cloudflare DNS
-    const text2 = await extractTextFromUrl("http://1.1.1.1");
-    expect(text2).toBe("Valid Content");
+  it.each(["https://example.com/jobs", "https://jobs.lever.co.example.org/a/b", "https://jobs.lever.co/a/b?token=x"])("never forwards %s", async url => {
+    await expect(extractTextFromUrl(url)).rejects.toThrow();
+    expect(global.fetch).not.toHaveBeenCalled();
   });
 
   it("rejects invalid URLs", async () => {

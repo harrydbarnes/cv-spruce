@@ -1,3 +1,4 @@
+import { localStorage } from "@/lib/workspace-storage";
 import { useAuth } from "@/contexts/AuthContext";
 import { accountKey } from "@/lib/account-storage";
 import { Textarea } from "@/components/ui/textarea";

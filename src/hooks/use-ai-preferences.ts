@@ -1,3 +1,4 @@
+import { localStorage } from "@/lib/workspace-storage";
 import { useState, useEffect, useCallback } from "react";
 import { MODEL_IDS, PROVIDER_MODELS } from "@/lib/constants";
 import type { ModelType, ThinkingLevel } from "@/lib/types";

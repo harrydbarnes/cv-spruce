@@ -1,3 +1,4 @@
+import { localStorage } from "@/lib/workspace-storage";
 import { accountKey } from "@/lib/account-storage";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useAuth } from "@/contexts/AuthContext";
@@ -19,6 +20,7 @@ function loadLocalApps(userId?: string): ApplicationRecord[] {
 export function useApplications() {
   const { user } = useAuth();
   const userId = user?.id;
+  const pendingPrefix = accountKey("cv-spruce-pending-app-", userId);
   const [applications, setApplications] = useState<ApplicationRecord[]>(() => loadLocalApps(userId));
   const [loading, setLoading] = useState(false);
   const applicationsRef = useRef(applications);
@@ -47,6 +49,14 @@ export function useApplications() {
     let active = true;
     setLoading(true);
     dirtyIdsRef.current.clear();
+    for (const app of applicationsRef.current) {
+      if (localStorage.getItem(pendingPrefix + app.id)) dirtyIdsRef.current.add(app.id);
+    }
+    if (dirtyIdsRef.current.size) {
+      window.dispatchEvent(new CustomEvent("cv-spruce-sync-error", {
+        detail: "Some Board changes are unconfirmed. Local versions have been kept. Review and edit the affected entries to retry.",
+      }));
+    }
     deletedIdsRef.current.clear();
 
     void Promise.resolve(
@@ -132,11 +142,14 @@ export function useApplications() {
     return () => {
       active = false;
     };
-  }, [userId]);
+  }, [userId, pendingPrefix]);
 
   const upsertToCloud = useCallback(
     async (app: ApplicationRecord) => {
       if (!userId || !supabase || deletedIdsRef.current.has(app.id)) return;
+      const pending = pendingPrefix + app.id;
+      const ticket = crypto.randomUUID();
+      localStorage.setItem(pending, ticket);
       const { error } = await supabase.from("applications").upsert(
         {
           id: app.id,
@@ -163,6 +176,7 @@ export function useApplications() {
         },
         { onConflict: "id" }
       );
+      if (!error && localStorage.getItem(pending) === ticket) localStorage.removeItem(pending);
       if (error) {
         window.dispatchEvent(
           new CustomEvent("cv-spruce-sync-error", {
@@ -172,7 +186,7 @@ export function useApplications() {
         );
       }
     },
-    [userId]
+    [userId, pendingPrefix]
   );
 
   const createApplication = useCallback(
@@ -250,6 +264,7 @@ export function useApplications() {
   const deleteApplication = useCallback(
     async (id: string) => {
       deletedIdsRef.current.add(id);
+      localStorage.removeItem(pendingPrefix + id);
       dirtyIdsRef.current.delete(id);
       applicationsRef.current = applicationsRef.current.filter((a) => a.id !== id);
       setApplications(applicationsRef.current);
@@ -270,7 +285,7 @@ export function useApplications() {
         }
       });
     },
-    [enqueueWrite, userId]
+    [enqueueWrite, userId, pendingPrefix]
   );
 
   return {

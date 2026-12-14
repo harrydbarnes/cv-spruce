@@ -4,14 +4,11 @@ import FileUpload from "./FileUpload";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { describe, it, expect, vi } from "vitest";
 
-// Mock Tooltip components to avoid issues with Radix UI in test environment if needed
-// But since we are using vitest with jsdom, it should be fine.
-// However, Radix Tooltip often requires ResizeObserver which might be missing.
-global.ResizeObserver = vi.fn().mockImplementation(() => ({
-  observe: vi.fn(),
-  unobserve: vi.fn(),
-  disconnect: vi.fn(),
-}));
+global.ResizeObserver = class {
+  observe = vi.fn();
+  unobserve = vi.fn();
+  disconnect = vi.fn();
+};
 
 describe("FileUpload Accessibility", () => {
   it("should have accessible clear button and show tooltip on hover", async () => {

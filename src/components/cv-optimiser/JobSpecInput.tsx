@@ -189,7 +189,7 @@ const JobSpecInput = ({
                   <div className="flex items-start gap-2 text-xs text-muted-foreground mt-2">
                     <AlertCircle className="h-3 w-3 mt-0.5 shrink-0" />
                     <p>
-                      Note: This feature uses a public proxy (codetabs). Do not use for sensitive internal documents.
+                      Import public Greenhouse, Lever or Ashby links directly. For other sites or private roles, paste the description.
                     </p>
                   </div>
                 </div>

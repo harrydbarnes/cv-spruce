@@ -1,3 +1,4 @@
+import { localStorage, sessionStorage } from "@/lib/workspace-storage";
 import { accountKey } from "@/lib/account-storage";
 import { callStructuredAi } from "./ai-client";
 import type { CareerProfile } from "./profile-types";
