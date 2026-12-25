@@ -193,7 +193,7 @@ export default function ProfilePage() {
 
   return (
     <div className="min-h-screen bg-background">
-      <main id="main-content" className="container mx-auto max-w-4xl space-y-6 px-4 py-8 pb-20">
+      <main id="main-content" tabIndex={-1} className="container mx-auto max-w-4xl space-y-6 px-4 py-8 pb-20 outline-none">
         {/* Header + Save */}
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
@@ -680,6 +680,7 @@ export default function ProfilePage() {
                 <Label htmlFor="profile-location">Location</Label>
                 <Input
                   id="profile-location"
+                  autoComplete="address-level2"
                   value={draft.basics.location}
                   onChange={(e) =>
                     setDraft({ ...draft, basics: { ...draft.basics, location: e.target.value } })
@@ -693,6 +694,7 @@ export default function ProfilePage() {
                 <Input
                   id="profile-linkedin"
                   type="url"
+                  autoComplete="url"
                   value={draft.basics.linkedinUrl}
                   onChange={(e) =>
                     setDraft({ ...draft, basics: { ...draft.basics, linkedinUrl: e.target.value } })
@@ -706,6 +708,7 @@ export default function ProfilePage() {
                 <Input
                   id="profile-github"
                   type="url"
+                  autoComplete="url"
                   value={draft.basics.githubUrl}
                   onChange={(e) =>
                     setDraft({ ...draft, basics: { ...draft.basics, githubUrl: e.target.value } })

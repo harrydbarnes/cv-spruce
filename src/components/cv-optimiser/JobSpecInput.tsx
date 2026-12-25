@@ -106,6 +106,7 @@ const JobSpecInput = ({
           value={activeTab}
           onChange={setActiveTab}
           layoutId="job-spec-source"
+          ariaLabel="Job specification input method"
         />
 
         <motion.div layout className="relative overflow-hidden">
@@ -117,10 +118,11 @@ const JobSpecInput = ({
                 className="relative w-full"
               >
                 <Textarea
+                  aria-label="Job specification"
                   placeholder="Paste the job specification here..."
                   value={value}
                   onChange={handleTextChange}
-                  className="min-h-[160px] transition-all duration-200 focus:neon-glow pr-8"
+                  className="min-h-[160px] transition-[border-color,box-shadow] duration-200 focus:neon-glow pr-8"
                 />
                 {value && (
                   <button
@@ -129,7 +131,7 @@ const JobSpecInput = ({
                     aria-label="Clear job specification"
                     type="button"
                   >
-                    <X className="h-4 w-4" />
+                    <X className="h-4 w-4" aria-hidden="true" />
                   </button>
                 )}
               </motion.div>
@@ -157,11 +159,12 @@ const JobSpecInput = ({
               >
                 <div className="space-y-3">
                   <Input
+                    type="url"
                     aria-label="Job posting URL"
                     placeholder="https://example.com/job-posting"
                     value={url}
                     onChange={(e) => setUrl(e.target.value)}
-                    className="transition-all duration-200 focus:neon-glow"
+                    className="transition-[border-color,box-shadow] duration-200 focus:neon-glow"
                   />
                   <Button
                     onClick={handleUrlFetch}

@@ -108,7 +108,7 @@ const ApiKeyInput = ({ value, onChange, saveKey, onSaveKeyChange, provider = "ge
           placeholder={config.placeholder}
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          className="pr-24 transition-all duration-200 focus:neon-glow"
+          className="pr-24 transition-[border-color,box-shadow] duration-200 focus:neon-glow"
         />
         <div className="absolute right-1 top-1/2 -translate-y-1/2 flex items-center gap-2">
           <AnimatePresence>
@@ -120,7 +120,7 @@ const ApiKeyInput = ({ value, onChange, saveKey, onSaveKeyChange, provider = "ge
                 transition={{ duration: 0.2 }}
                 className="text-xs text-primary flex items-center gap-1 font-medium pointer-events-none select-none"
               >
-                <Check className="h-3 w-3" />
+                <Check className="h-3 w-3" aria-hidden="true" />
                 Saved
               </motion.span>
             )}
@@ -131,9 +131,10 @@ const ApiKeyInput = ({ value, onChange, saveKey, onSaveKeyChange, provider = "ge
             size="icon"
             className="h-8 w-8"
             onClick={() => setVisible(!visible)}
-            aria-label={visible ? "Hide API key" : "Show API key"}
+            aria-pressed={visible}
+            aria-label="Show API key"
           >
-            {visible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+            {visible ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
           </Button>
         </div>
       </div>

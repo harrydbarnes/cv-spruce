@@ -77,8 +77,11 @@ export async function callClaudeApi(
   const textContent = data?.content?.[0]?.text;
 
   if (!textContent) {
-    console.error("Claude API unexpected response:", data);
-    throw new Error("The API returned an empty response. Check console for details.");
+    console.error("Claude API returned empty content", {
+      type: typeof data,
+      keys: data && typeof data === "object" ? Object.keys(data) : [],
+    });
+    throw new Error("The API returned an empty response.");
   }
 
   try {

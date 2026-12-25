@@ -15,8 +15,9 @@
     "check": "bun run typecheck && bun run lint && bun run test"
   },
   "dependencies": {
+    "@fontsource-variable/jetbrains-mono": "^5.3.1",
+    "@fontsource-variable/space-grotesk": "^5.3.1",
     "@hookform/resolvers": "^3.10.0",
-    "@knadh/oat": "^0.3.0",
     "@radix-ui/react-accordion": "^1.2.11",
     "@radix-ui/react-alert-dialog": "^1.1.14",
     "@radix-ui/react-aspect-ratio": "^1.1.7",
@@ -65,7 +66,6 @@
     "react-resizable-panels": "^2.1.9",
     "react-router-dom": "^7.18.3",
     "recharts": "^2.15.4",
-    "sonner": "^1.7.4",
     "tailwind-merge": "^2.6.0",
     "tailwindcss-animate": "^1.0.7",
     "vaul": "^0.9.9"

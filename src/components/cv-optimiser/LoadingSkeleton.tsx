@@ -11,21 +11,9 @@ const LoadingSkeleton = () => {
     { title: "Industry Updates", icon: TrendingUp },
   ];
 
-  // Oat skeleton CSS relies on --muted and --radius-medium.
-  // Our project defines --muted as HSL components, not a full color.
-  // We need to shim these variables to make the library styles work correctly.
-  // These variables are defined in src/index.css and automatically switch with the theme.
-  const skeletonStyles = {
-    "--muted": "var(--muted-color)",
-    "--foreground": "var(--foreground-color)",
-    "--radius-medium": "0.5rem",
-    "--space-3": "0.75rem",
-  } as React.CSSProperties;
-
   return (
     <div
       className="space-y-6"
-      style={skeletonStyles}
       role="status"
       aria-busy="true"
       aria-label="Generating tailored results"

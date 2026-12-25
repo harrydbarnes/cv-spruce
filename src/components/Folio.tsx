@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 export function Folio({ label, title, children }: { label: string; title: string; children: ReactNode }) {
-  return <header className="folio p-5 sm:px-8 sm:py-6">
+  return <div className="folio p-5 sm:px-8 sm:py-6">
     <div className="md:max-w-[61%]">
       <p className="eyebrow">{label}</p>
       <h1 className="workspace-title my-2">{title}</h1>
@@ -23,5 +23,5 @@ export function Folio({ label, title, children }: { label: string; title: string
       <path d="m206 117 10 10 18-21" stroke="#123f34" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round"/>
       <path d="m249 31 4 13 12 4-12 4-4 13-4-13-12-4 12-4Z" fill="#ffbd91"/>
     </svg>
-  </header>;
+  </div>;
 }

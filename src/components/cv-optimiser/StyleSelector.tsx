@@ -52,7 +52,7 @@ export const StyleSelector = memo(({
             data-testid={`style-option-${s.id}`}
             className={cn(
               buttonVariants({ variant: isSelected ? "default" : "outline" }),
-              "gap-0 p-0 overflow-hidden transition-all duration-200",
+              "gap-0 p-0 overflow-hidden transition-[color,background-color,border-color,box-shadow] duration-200",
               isSelected
                 ? "bg-hero-500 text-hero-800 hover:bg-hero-600 border-hero-500 ring-2 ring-hero-500 ring-offset-2"
                 : "hover:bg-background hover:text-foreground hover:border-input [@media(hover:hover)]:hover:bg-hero-100/50 [@media(hover:hover)]:hover:text-hero-800 [@media(hover:hover)]:hover:border-hero-500"

@@ -336,7 +336,7 @@ const Index = () => {
     <div className="min-h-screen bg-background">
       <Header />
 
-      <main id="main-content" className="container mx-auto max-w-3xl px-4 pb-20 lg:max-w-5xl">
+      <main id="main-content" tabIndex={-1} className="container mx-auto max-w-3xl px-4 pb-20 lg:max-w-5xl outline-none">
         {/* Input section */}
         <motion.section
           className="paper space-y-5 p-4 md:p-6"
