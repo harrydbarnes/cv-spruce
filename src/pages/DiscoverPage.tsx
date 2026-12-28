@@ -1,3 +1,5 @@
+import { TregSearch } from "@/components/TregSearch";
+import type { Vacancy } from "../../supabase/functions/treg-jobs/search";
 import { careerFit } from "@/lib/career-fit";
 import { sessionStorage } from "@/lib/workspace-storage";
 import { useAuth } from "@/contexts/AuthContext";
@@ -221,7 +223,7 @@ export default function DiscoverPage() {
     }
   };
 
-  const handleTrackJob = async (job: DiscoveredJob, status: "drafting" | "saved") => {
+  const handleTrackJob = async (job: DiscoveredJob | Vacancy, status: "drafting" | "saved") => {
     const existing = findMatchingApplication(job, applications);
     if (existing) {
       if (status === "drafting") navigate("/applications/" + existing.id);
@@ -234,19 +236,19 @@ export default function DiscoverPage() {
 
     try {
       const app = await createApplication({
-        jobId: job.id,
+        jobId: "id" in job ? job.id : undefined,
         company: job.company,
         roleTitle: job.title,
         location: job.location,
-        salary: job.salary,
+        salary: "salary" in job ? job.salary : undefined,
         jobUrl: getSafeHttpUrl(job.url) ?? undefined,
         jobSpecText: job.title + " at " + job.company + "\nLocation: " + job.location + "\n\n" + job.description,
         status,
-        matchPercentage: job.matchScore,
-        matchingHighlights: job.matchReasons,
-        missingSkills: job.skillGaps,
+        matchPercentage: "matchScore" in job ? job.matchScore : undefined,
+        matchingHighlights: "matchReasons" in job ? job.matchReasons : [],
+        missingSkills: "skillGaps" in job ? job.skillGaps : [],
       });
-      await setJobFeedback(job, "saved");
+      if ("id" in job) await setJobFeedback(job, "saved");
       if (status === "drafting") navigate("/applications/" + app.id);
       else toast({ title: "Bookmarked", description: "Saved to your Application Board." });
     } catch {
@@ -612,6 +614,10 @@ export default function DiscoverPage() {
 
           {/* Feed Results (shown first on mobile, right 2 columns on desktop) */}
           <div className="order-1 min-w-0 space-y-4 lg:order-2 lg:col-span-2">
+            {user && import.meta.env.VITE_TREG_ENABLED === "true" && (
+              <TregSearch key={user.id} tracked={job => findMatchingApplication(job, applications)?.id}
+                save={job => handleTrackJob(job, "saved")} />
+            )}
             {/* Filter bar */}
             <label className="flex items-start gap-2 text-sm">
               <input type="checkbox" checked={personalise} onChange={e => setPersonalise(e.target.checked)} className="mt-1" />

@@ -90,3 +90,9 @@ Happy sprucing! 🌲✨
 * Verify email, OTP and sign-in rate limits, redirect allowlists and bot protection in the Supabase dashboard. Confirm two disposable accounts remain isolated and test deletion against a staging project before production. The local PostgreSQL regression test models the auth schema; it does not verify the hosted settings.
 * Profile → Privacy centre provides a temporary in-memory workspace, export and scoped removal. Private sessions do not clear browser history or provider logs. A saved provider key expires after seven days, enforced when the app reads it. Close other tabs before clearing.
 * For origin isolation, use a dedicated hostname. Before switching DNS, update the Vite base, manifest scope, share target, auth redirects and Pages routing, and export existing browser data. A new origin cannot read old local data. Keep the old site accessible for migration.
+
+### Optional Treg Free LinkedIn search
+
+Disabled by default. Use a dedicated unfunded Treg team without paid providers. In the CV Spruce Supabase project, store TREG_TOKEN (team token) and TREG_OWNER_ID (authorised Auth user UUID) in Edge Function secrets. Never expose either as a Vite variable. Deploy with `supabase functions deploy treg-jobs`. Check the configured origin if hosting elsewhere.
+
+Set the GitHub Actions repository variable VITE_TREG_ENABLED to true and rerun Pages deployment. Sign in as the configured owner, open Discover and search for a public job title. Verify the Treg usage log reports zero cost. No automatic polling: the availability check only verifies ownership and configuration. Each submitted search uses the fixed :free endpoint once. If capacity runs out, use the existing watchers. Remove TREG_TOKEN to disable immediately.
