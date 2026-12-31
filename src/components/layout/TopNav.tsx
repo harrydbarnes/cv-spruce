@@ -64,8 +64,13 @@ export function TopNav() {
   const [syncError, setSyncError] = useState("");
   useEffect(() => {
     const onError = (event: Event) => setSyncError((event as CustomEvent<string>).detail);
+    const onOpenKeys = () => setKeysOpen(true);
     window.addEventListener("cv-spruce-sync-error", onError);
-    return () => window.removeEventListener("cv-spruce-sync-error", onError);
+    window.addEventListener("cv-spruce-open-keys", onOpenKeys);
+    return () => {
+      window.removeEventListener("cv-spruce-sync-error", onError);
+      window.removeEventListener("cv-spruce-open-keys", onOpenKeys);
+    };
   }, []);
 
   const [themeOverride, setThemeOverride] = useState<ThemePreference>(() => getStoredTheme());

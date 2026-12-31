@@ -47,6 +47,7 @@ import {
 } from "@/lib/profile-types";
 import type { ModelType } from "@/lib/types";
 import { useToast } from "@/hooks/use-toast";
+import { Folio } from "@/components/Folio";
 import Footer from "@/components/Footer";
 
 const csvToList = (val: string) =>
@@ -195,21 +196,21 @@ export default function ProfilePage() {
     <div className="min-h-screen bg-background">
       <main id="main-content" tabIndex={-1} className="container mx-auto max-w-4xl space-y-6 px-4 py-8 pb-20 outline-none">
         {/* Header + Save */}
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h1 className="workspace-title flex items-center gap-3">
-              <UserCircle2 className="h-8 w-8 text-primary" />
-              Master Career Profile
-            </h1>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Add the facts Bruce can use in your CV, applications and interviews.
-            </p>
-          </div>
-          <Button onClick={handleSave} disabled={saving} className="gap-2 self-start sm:self-auto">
-            {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-            Save Profile
-          </Button>
-        </div>
+        <Folio
+          compact
+          label="Source of truth · Free"
+          title="Master Career Profile"
+          actions={
+            <Button onClick={handleSave} disabled={saving} className="gap-2 bg-hero-500 text-hero-800 hover:bg-hero-600">
+              {saving ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Save className="h-4 w-4" aria-hidden="true" />}
+              Save Profile
+            </Button>
+          }
+        >
+          <p>
+            Add the verified facts Bruce (your AI co-pilot) can use in your CV, applications and interviews.
+          </p>
+        </Folio>
 
         <nav aria-label="Profile sections" className="jump-links paper p-1">
           <Link to="/privacy">Privacy centre</Link>

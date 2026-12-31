@@ -55,6 +55,7 @@ import { computeScanCadence } from "@/lib/scan-cadence";
 import type { ModelType } from "@/lib/types";
 import { useToast } from "@/hooks/use-toast";
 import { getSafeHttpUrl } from "@/lib/validation-utils";
+import { Folio } from "@/components/Folio";
 import Footer from "@/components/Footer";
 
 const UK_QUICK_PRESETS: Array<{
@@ -326,62 +327,54 @@ export default function DiscoverPage() {
     <div className="min-h-screen bg-background">
       <main id="main-content" tabIndex={-1} className="container mx-auto max-w-6xl space-y-6 px-4 py-8 pb-20 outline-none">
         {/* Header */}
-        <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-          <div>
-            <h1 className="workspace-title flex items-center gap-3">
-              <Compass className="h-8 w-8 text-primary" />
-              Discover Jobs
-            </h1>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Find roles that fit your profile. Save or pass to refine your matches.
-            </p>
-            <div className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-border bg-card/80 px-3 py-1 text-xs text-muted-foreground">
-              <Clock className="h-3.5 w-3.5 text-primary" />
-              <span className="font-semibold text-foreground">
-                Auto-scan: {scanCadence.label}
-              </span>
-              <span>· {scanCadence.reason}</span>
-            </div>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <a href="#watchers" className="py-2 text-sm font-semibold underline underline-offset-4 lg:hidden">Edit watchers</a>
-            <Button variant="outline" onClick={() => navigate("/profile?nextMove=1")}>Find my next move</Button>
-            <Button onClick={handleScan} disabled={scanning} className="gap-2">
-              {scanning ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <RefreshCw className="h-4 w-4" />
-              )}
-              {scanning ? "Scanning Feeds..." : "Scan Watchers Now"}
-            </Button>
-
-            <div className="flex items-center gap-1.5">
-              <Select value={scoreModel} onValueChange={(v) => setScoreModel(v as ModelType)}>
-                <SelectTrigger aria-label="AI scoring provider" className="h-10 w-28 bg-card">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="gemini">Gemini</SelectItem>
-                  <SelectItem value="claude">Claude</SelectItem>
-                  <SelectItem value="openai">OpenAI</SelectItem>
-                </SelectContent>
-              </Select>
-              <Button
-                variant="outline"
-                onClick={handleAiDeepScore}
-                disabled={aiScoring || visibleJobs.length === 0}
-                className="gap-2"
-              >
-                {aiScoring ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
+        <Folio
+          compact
+          label={`Free watchers · Auto-scan ${scanCadence.label}`}
+          title="Discover Jobs"
+          actions={
+            <>
+              <a href="#watchers" className="py-2 text-sm font-semibold underline underline-offset-4 lg:hidden">Edit watchers</a>
+              <Button variant="secondary" onClick={() => navigate("/profile?nextMove=1")}>Find my next move</Button>
+              <Button onClick={handleScan} disabled={scanning} className="gap-2 bg-hero-500 text-hero-800 hover:bg-hero-600">
+                {scanning ? (
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
                 ) : (
-                  <Sparkles className="h-4 w-4" />
+                  <RefreshCw className="h-4 w-4" aria-hidden="true" />
                 )}
-                AI Re-Rank
+                {scanning ? "Scanning Feeds..." : "Scan Watchers Now"}
               </Button>
-            </div>
-          </div>
-        </div>
+              <div className="flex items-center gap-1.5">
+                <Select value={scoreModel} onValueChange={(v) => setScoreModel(v as ModelType)}>
+                  <SelectTrigger aria-label="AI scoring provider" className="h-10 w-28 bg-card text-foreground">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="gemini">Gemini</SelectItem>
+                    <SelectItem value="claude">Claude</SelectItem>
+                    <SelectItem value="openai">OpenAI</SelectItem>
+                  </SelectContent>
+                </Select>
+                <Button
+                  variant="secondary"
+                  onClick={handleAiDeepScore}
+                  disabled={aiScoring || visibleJobs.length === 0}
+                  className="gap-2"
+                >
+                  {aiScoring ? (
+                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                  ) : (
+                    <Sparkles className="h-4 w-4" aria-hidden="true" />
+                  )}
+                  AI Re-Rank
+                </Button>
+              </div>
+            </>
+          }
+        >
+          <p>
+            Find roles that fit your profile — no API key needed to scan. {scanCadence.reason}.
+          </p>
+        </Folio>
 
         {/* Watchers Panel (below results on mobile, left sidebar on desktop) */}
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">

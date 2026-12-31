@@ -57,6 +57,7 @@ import {
 } from "@/lib/application-utils";
 import { useToast } from "@/hooks/use-toast";
 import { getSafeHttpUrl } from "@/lib/validation-utils";
+import { Folio } from "@/components/Folio";
 import Footer from "@/components/Footer";
 
 const BOARD_COLUMNS: ApplicationStatus[] = [
@@ -141,86 +142,107 @@ export default function BoardPage() {
     <div className="min-h-screen bg-background">
       <main id="main-content" tabIndex={-1} className="container mx-auto max-w-7xl space-y-6 px-4 py-8 pb-20 outline-none">
         {/* Header */}
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h1 className="workspace-title flex items-center gap-3">
-              <Kanban className="h-8 w-8 text-primary" aria-hidden="true" />
-              Application board
-            </h1>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Track progress from first save to final offer.
-            </p>
-          </div>
-
-          <Dialog open={newOpen} onOpenChange={setNewOpen}>
-            <DialogTrigger asChild>
-              <Button className="gap-2 self-start sm:self-auto">
-                <Plus className="h-4 w-4" aria-hidden="true" />
-                New Application
-              </Button>
-            </DialogTrigger>
-            <DialogContent className="sm:max-w-lg border-border bg-card">
-              <DialogHeader>
-                <DialogTitle>Track New Application</DialogTitle>
-                <DialogDescription>
-                  Paste a job posting to create a bespoke CV &amp; cover letter workspace.
-                </DialogDescription>
-              </DialogHeader>
-              <form onSubmit={handleCreate} className="space-y-3">
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <div className="space-y-1">
-                    <Label htmlFor="app-company">Company</Label>
-                    <Input
-                      id="app-company"
-                      required
-                      placeholder="e.g. Linear"
-                      value={company}
-                      onChange={(e) => setCompany(e.target.value)}
-                      className="bg-background"
-                    />
-                  </div>
-                  <div className="space-y-1">
-                    <Label htmlFor="app-role">Role Title</Label>
-                    <Input
-                      id="app-role"
-                      required
-                      placeholder="e.g. Staff Frontend Engineer"
-                      value={roleTitle}
-                      onChange={(e) => setRoleTitle(e.target.value)}
-                      className="bg-background"
-                    />
-                  </div>
-                </div>
-                <div className="space-y-1">
-                  <Label htmlFor="app-url">Posting URL (optional)</Label>
-                  <Input
-                    id="app-url"
-                    type="url"
-                    placeholder="https://..."
-                    value={jobUrl}
-                    onChange={(e) => setJobUrl(e.target.value)}
-                    className="bg-background"
-                  />
-                </div>
-                <div className="space-y-1">
-                  <Label htmlFor="app-spec">Job Specification</Label>
-                  <Textarea
-                    id="app-spec"
-                    rows={5}
-                    placeholder="Paste the job description here..."
-                    value={jobSpecText}
-                    onChange={(e) => setJobSpecText(e.target.value)}
-                    className="bg-background"
-                  />
-                </div>
-                <Button type="submit" className="w-full gap-2">
-                  <Sparkles className="h-4 w-4" aria-hidden="true" />
-                  Create &amp; Open Studio
+        <Folio
+          compact
+          label="Application pipeline · Free"
+          title="Application board"
+          actions={
+            <Dialog open={newOpen} onOpenChange={setNewOpen}>
+              <DialogTrigger asChild>
+                <Button className="gap-2 bg-hero-500 text-hero-800 hover:bg-hero-600">
+                  <Plus className="h-4 w-4" aria-hidden="true" />
+                  New Application
                 </Button>
-              </form>
-            </DialogContent>
-          </Dialog>
-        </div>
+              </DialogTrigger>
+              <DialogContent className="sm:max-w-lg border-border bg-card">
+                <DialogHeader>
+                  <DialogTitle>Track New Application</DialogTitle>
+                  <DialogDescription>
+                    Paste a job posting to create a bespoke CV &amp; cover letter workspace.
+                  </DialogDescription>
+                </DialogHeader>
+                <form onSubmit={handleCreate} className="space-y-3">
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <div className="space-y-1">
+                      <Label htmlFor="app-company">Company</Label>
+                      <Input
+                        id="app-company"
+                        required
+                        placeholder="e.g. Linear"
+                        value={company}
+                        onChange={(e) => setCompany(e.target.value)}
+                        className="bg-background"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <Label htmlFor="app-role">Role Title</Label>
+                      <Input
+                        id="app-role"
+                        required
+                        placeholder="e.g. Staff Frontend Engineer"
+                        value={roleTitle}
+                        onChange={(e) => setRoleTitle(e.target.value)}
+                        className="bg-background"
+                      />
+                    </div>
+                  </div>
+                  <div className="space-y-1">
+                    <Label htmlFor="app-url">Posting URL (optional)</Label>
+                    <Input
+                      id="app-url"
+                      type="url"
+                      placeholder="https://..."
+                      value={jobUrl}
+                      onChange={(e) => setJobUrl(e.target.value)}
+                      className="bg-background"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <Label htmlFor="app-spec">Job Specification</Label>
+                    <Textarea
+                      id="app-spec"
+                      rows={5}
+                      placeholder="Paste the job description here..."
+                      value={jobSpecText}
+                      onChange={(e) => setJobSpecText(e.target.value)}
+                      className="bg-background"
+                    />
+                  </div>
+                  <Button type="submit" className="w-full gap-2">
+                    <Sparkles className="h-4 w-4" aria-hidden="true" />
+                    Create &amp; Open Studio
+                  </Button>
+                </form>
+              </DialogContent>
+            </Dialog>
+          }
+        >
+          <p>
+            Track progress from first save to final offer, tailor bespoke kits, and export ATS PDFs.
+          </p>
+        </Folio>
+
+        {applications.length === 0 && (
+          <section className="paper flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
+            <div className="space-y-1">
+              <h2 className="text-base font-bold">Start your pipeline in one click</h2>
+              <p className="text-sm text-muted-foreground">
+                Your board is empty. Scan free job boards, import your CV into your Master Profile, or add a role manually.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2 shrink-0">
+              <Button asChild size="sm">
+                <Link to="/discover">Scan free job boards</Link>
+              </Button>
+              <Button asChild size="sm" variant="outline">
+                <Link to="/profile">Import CV into Profile</Link>
+              </Button>
+              <Button type="button" size="sm" variant="outline" onClick={() => setNewOpen(true)}>
+                Add a role manually
+              </Button>
+            </div>
+          </section>
+        )}
 
         {/* KPI Monitoring Strip */}
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

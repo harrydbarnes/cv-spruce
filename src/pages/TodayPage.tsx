@@ -118,6 +118,27 @@ export default function TodayPage() {
           <a href="#shortlist" className={link}>Shortlist ({shortlist.length})</a>
         </div>
       </Folio>
+      {!loading && applications.length === 0 && jobs.length === 0 && (
+        <section className="paper flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="space-y-1">
+            <h2 className="text-base font-bold">Get your workspace moving</h2>
+            <p className="text-sm text-muted-foreground">
+              Import your CV into your Master Profile or scan free job boards to populate Today.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2 shrink-0">
+            <Button asChild size="sm">
+              <Link to="/profile">Import CV into Profile</Link>
+            </Button>
+            <Button asChild size="sm" variant="outline">
+              <Link to="/discover">Scan free job boards</Link>
+            </Button>
+            <Button asChild size="sm" variant="outline">
+              <Link to="/">Quick Tailor a CV</Link>
+            </Button>
+          </div>
+        </section>
+      )}
       <div className="agenda grid gap-4 md:grid-cols-3">
         <section className={panel}>
           <h2 className="flex items-center gap-2 font-bold"><CalendarClock size={18} aria-hidden="true" /> Closing this week · {urgent.length}</h2>
@@ -183,7 +204,17 @@ export default function TodayPage() {
           <h2 className="text-xl font-bold">Prepare for review</h2>
           <p className="text-sm">Send your Master Profile and each eligible description to {model}. One request per role, which may incur charges. Expired roles and missing descriptions are skipped. Previews are temporary until saved. Nothing is submitted.</p>
           {!source.trim() && <p><Link className={link} to="/profile">Complete your Master Profile first</Link></p>}
-          {!key.trim() && <p className="text-sm">Add your API key using the key icon at the top.</p>}
+          {!key.trim() && (
+            <p className="text-sm">
+              <button
+                type="button"
+                className={link}
+                onClick={() => window.dispatchEvent(new CustomEvent("cv-spruce-open-keys"))}
+              >
+                Add an AI API key to prepare drafts
+              </button>
+            </p>
+          )}
           <div className="flex flex-wrap gap-2">
             <Button disabled={!!busy || loading || profileLoading || !source.trim() || !key.trim() || !pending.length} onClick={prepare}>
               {busy ? "Working…" : "Prepare drafts (" + pending.length + ")"}

@@ -337,6 +337,55 @@ const Index = () => {
       <Header />
 
       <main id="main-content" tabIndex={-1} className="container mx-auto max-w-3xl px-4 pb-20 lg:max-w-5xl outline-none">
+        {showGettingStarted && (
+          <section aria-label="Getting started" className="paper mb-5 p-4 sm:p-5">
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div className="space-y-0.5">
+                <p className="text-sm font-semibold text-foreground">
+                  New here? Start free in local mode — no sign-up required.
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  Profile, Discover, and Board are 100% free. Add a free Gemini key when you&apos;re ready to tailor with Bruce.
+                </p>
+              </div>
+              <button
+                className="rounded-md px-2 py-1 text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
+                type="button"
+                onClick={() => {
+                  localStorage.setItem("cv-spruce-hide-start", "true");
+                  setShowGettingStarted(false);
+                }}
+              >
+                Dismiss
+              </button>
+            </div>
+            <ol className="mt-3 grid gap-2 sm:grid-cols-3">
+              <li>
+                <Link to="/profile" className="block rounded-xl border border-border bg-background/70 p-3 transition-colors hover:border-primary/60">
+                  <span className="text-xs font-semibold text-primary">1. Build your Profile</span>
+                  <span className="mt-0.5 block text-xs text-muted-foreground">Import your CV once (free)</span>
+                </Link>
+              </li>
+              <li>
+                <Link to="/discover" className="block rounded-xl border border-border bg-background/70 p-3 transition-colors hover:border-primary/60">
+                  <span className="text-xs font-semibold text-primary">2. Discover roles</span>
+                  <span className="mt-0.5 block text-xs text-muted-foreground">Scan open &amp; UK boards (free)</span>
+                </Link>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  onClick={() => window.dispatchEvent(new CustomEvent("cv-spruce-open-keys"))}
+                  className="block w-full rounded-xl border border-border bg-background/70 p-3 text-left transition-colors hover:border-primary/60"
+                >
+                  <span className="text-xs font-semibold text-primary">3. Add a free AI key</span>
+                  <span className="mt-0.5 block text-xs text-muted-foreground">Tailor CVs &amp; track on your Board</span>
+                </button>
+              </li>
+            </ol>
+          </section>
+        )}
+
         {/* Input section */}
         <motion.section
           className="paper space-y-5 p-4 md:p-6"
@@ -357,6 +406,10 @@ const Index = () => {
               ...(batchMode ? [] : [{ label: "Job", ready: !!jobSpecText.trim(), id: "role-input" }]),
               { label: "API key", ready: !!currentApi.apiKey.trim(), id: "ai-options" },
             ].map(step => <button key={step.id} type="button" className="rounded-lg px-2 py-2 hover:bg-muted" onClick={() => {
+              if (step.id === "ai-options" && !step.ready) {
+                window.dispatchEvent(new CustomEvent("cv-spruce-open-keys"));
+                return;
+              }
               const target = document.getElementById(step.id);
               if (target instanceof HTMLDetailsElement) target.open = true;
               target?.scrollIntoView({ block: "start" });
@@ -543,18 +596,6 @@ const Index = () => {
           </div>}
         </motion.section>
 
-        {showGettingStarted && (
-          <nav aria-label="Getting started" className="jump-links mt-4 items-center">
-            <Link className="text-primary" to="/profile">Build a profile</Link>
-            <Link className="text-primary" to="/profile?nextMove=1">Explore job ideas</Link>
-            <Link className="text-primary" to="/discover">Find jobs</Link>
-            <Link className="text-primary" to="/board">Track applications</Link>
-            <button className="ml-auto py-2 text-xs text-muted-foreground" type="button" onClick={() => {
-              localStorage.setItem("cv-spruce-hide-start", "true");
-              setShowGettingStarted(false);
-            }}>Dismiss</button>
-          </nav>
-        )}
         {/* Output section */}
         {!batchMode && <section className="mt-10">
           {results && (source.cvText !== cvText || source.jobSpecText !== jobSpecText) && (
