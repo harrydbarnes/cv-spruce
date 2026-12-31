@@ -221,10 +221,15 @@ export async function extractTextFromUrl(url: string): Promise<string> {
     const raw = kind === "greenhouse" ? job.content : kind === "ashby" ? job.descriptionPlain :
       [job.descriptionPlain, ...(job.lists ?? []).map((list: { content: string }) => list.content), job.additionalPlain].filter(Boolean).join("\n");
     if (typeof raw !== "string" || !raw.trim()) throw new Error();
-    const template = document.createElement("template");
-    template.innerHTML = raw.replace(/&lt;/gi, "<").replace(/&gt;/gi, ">").replace(/<\/(p|li|div|h[1-6])>|<br\s*\/?>/gi, "\n");
-    template.content.querySelectorAll("script,style").forEach(el => el.remove());
-    const text = template.content.textContent?.trim();
+    const normalized = raw.replace(/&lt;/gi, "<").replace(/&gt;/gi, ">").replace(/<\/(p|li|div|h[1-6])>|<br\s*\/?>/gi, "\n");
+    const docWithParseHtml = Document as typeof Document & {
+      parseHTML?: (html: string) => Document;
+    };
+    const parsed = typeof docWithParseHtml.parseHTML === "function"
+      ? docWithParseHtml.parseHTML(normalized)
+      : new DOMParser().parseFromString(normalized, "text/html");
+    parsed.querySelectorAll("script,style").forEach((el) => el.remove());
+    const text = parsed.body.textContent?.trim();
     if (!text) throw new Error();
     return [job.title || job.text, job.publishedAt && "Published: " + job.publishedAt, text].filter(Boolean).join("\n\n");
   } catch {

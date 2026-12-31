@@ -29,6 +29,16 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import {
   Select,
   SelectContent,
   SelectItem,
@@ -42,10 +52,12 @@ import {
   downloadTextFile,
   isFollowUpDue,
   isApplicationStale,
+  type ApplicationRecord,
   type ApplicationStatus,
 } from "@/lib/application-utils";
 import { useToast } from "@/hooks/use-toast";
 import { getSafeHttpUrl } from "@/lib/validation-utils";
+import { Folio } from "@/components/Folio";
 import Footer from "@/components/Footer";
 
 const BOARD_COLUMNS: ApplicationStatus[] = [
@@ -57,6 +69,16 @@ const BOARD_COLUMNS: ApplicationStatus[] = [
   "archived",
 ];
 
+const STATUS_DOT_CLASS: Record<ApplicationStatus, string> = {
+  saved: "status-dot status-dot-saved",
+  drafting: "status-dot status-dot-drafting",
+  applied: "status-dot status-dot-applied",
+  interviewing: "status-dot status-dot-interviewing",
+  offer: "status-dot status-dot-offer",
+  archived: "status-dot status-dot-archived",
+  rejected: "status-dot status-dot-rejected",
+};
+
 export default function BoardPage() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
@@ -64,6 +86,7 @@ export default function BoardPage() {
   const { applications, createApplication, updateApplication, deleteApplication } = useApplications();
 
   const [newOpen, setNewOpen] = useState(() => params.get("new") === "1");
+  const [deleteTarget, setDeleteTarget] = useState<ApplicationRecord | null>(null);
   const [company, setCompany] = useState(() => params.get("company")?.trim() ?? "");
   const [roleTitle, setRoleTitle] = useState(() => params.get("title")?.trim() ?? "");
   const [jobUrl, setJobUrl] = useState(() => getSafeHttpUrl(params.get("url")) ?? "");
@@ -94,6 +117,8 @@ export default function BoardPage() {
     return { activeCount: active.length, interviewing, dueCount, avgMatch };
   }, [applications]);
 
+  const outcomeRows = useMemo(() => outcomes(visibleApplications), [visibleApplications]);
+
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!company.trim() || !roleTitle.trim()) return;
@@ -115,88 +140,109 @@ export default function BoardPage() {
 
   return (
     <div className="min-h-screen bg-background">
-      <main id="main-content" className="container mx-auto max-w-7xl space-y-6 px-4 py-8 pb-20">
+      <main id="main-content" tabIndex={-1} className="container mx-auto max-w-7xl space-y-6 px-4 py-8 pb-20 outline-none">
         {/* Header */}
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h1 className="workspace-title flex items-center gap-3">
-              <Kanban className="h-8 w-8 text-primary" />
-              Application board
-            </h1>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Track progress from first save to final offer.
-            </p>
-          </div>
-
-          <Dialog open={newOpen} onOpenChange={setNewOpen}>
-            <DialogTrigger asChild>
-              <Button className="gap-2 self-start sm:self-auto">
-                <Plus className="h-4 w-4" />
-                New Application
-              </Button>
-            </DialogTrigger>
-            <DialogContent className="sm:max-w-lg border-border bg-card">
-              <DialogHeader>
-                <DialogTitle>Track New Application</DialogTitle>
-                <DialogDescription>
-                  Paste a job posting to create a bespoke CV &amp; cover letter workspace.
-                </DialogDescription>
-              </DialogHeader>
-              <form onSubmit={handleCreate} className="space-y-3">
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <div className="space-y-1">
-                    <Label htmlFor="app-company">Company</Label>
-                    <Input
-                      id="app-company"
-                      required
-                      placeholder="e.g. Linear"
-                      value={company}
-                      onChange={(e) => setCompany(e.target.value)}
-                      className="bg-background"
-                    />
-                  </div>
-                  <div className="space-y-1">
-                    <Label htmlFor="app-role">Role Title</Label>
-                    <Input
-                      id="app-role"
-                      required
-                      placeholder="e.g. Staff Frontend Engineer"
-                      value={roleTitle}
-                      onChange={(e) => setRoleTitle(e.target.value)}
-                      className="bg-background"
-                    />
-                  </div>
-                </div>
-                <div className="space-y-1">
-                  <Label htmlFor="app-url">Posting URL (optional)</Label>
-                  <Input
-                    id="app-url"
-                    type="url"
-                    placeholder="https://..."
-                    value={jobUrl}
-                    onChange={(e) => setJobUrl(e.target.value)}
-                    className="bg-background"
-                  />
-                </div>
-                <div className="space-y-1">
-                  <Label htmlFor="app-spec">Job Specification</Label>
-                  <Textarea
-                    id="app-spec"
-                    rows={5}
-                    placeholder="Paste the job description here..."
-                    value={jobSpecText}
-                    onChange={(e) => setJobSpecText(e.target.value)}
-                    className="bg-background"
-                  />
-                </div>
-                <Button type="submit" className="w-full gap-2">
-                  <Sparkles className="h-4 w-4" />
-                  Create &amp; Open Studio
+        <Folio
+          compact
+          label="Application pipeline · Free"
+          title="Application board"
+          actions={
+            <Dialog open={newOpen} onOpenChange={setNewOpen}>
+              <DialogTrigger asChild>
+                <Button className="gap-2 bg-hero-500 text-hero-800 hover:bg-hero-600">
+                  <Plus className="h-4 w-4" aria-hidden="true" />
+                  New Application
                 </Button>
-              </form>
-            </DialogContent>
-          </Dialog>
-        </div>
+              </DialogTrigger>
+              <DialogContent className="sm:max-w-lg border-border bg-card">
+                <DialogHeader>
+                  <DialogTitle>Track New Application</DialogTitle>
+                  <DialogDescription>
+                    Paste a job posting to create a bespoke CV &amp; cover letter workspace.
+                  </DialogDescription>
+                </DialogHeader>
+                <form onSubmit={handleCreate} className="space-y-3">
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <div className="space-y-1">
+                      <Label htmlFor="app-company">Company</Label>
+                      <Input
+                        id="app-company"
+                        required
+                        placeholder="e.g. Linear"
+                        value={company}
+                        onChange={(e) => setCompany(e.target.value)}
+                        className="bg-background"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <Label htmlFor="app-role">Role Title</Label>
+                      <Input
+                        id="app-role"
+                        required
+                        placeholder="e.g. Staff Frontend Engineer"
+                        value={roleTitle}
+                        onChange={(e) => setRoleTitle(e.target.value)}
+                        className="bg-background"
+                      />
+                    </div>
+                  </div>
+                  <div className="space-y-1">
+                    <Label htmlFor="app-url">Posting URL (optional)</Label>
+                    <Input
+                      id="app-url"
+                      type="url"
+                      placeholder="https://..."
+                      value={jobUrl}
+                      onChange={(e) => setJobUrl(e.target.value)}
+                      className="bg-background"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <Label htmlFor="app-spec">Job Specification</Label>
+                    <Textarea
+                      id="app-spec"
+                      rows={5}
+                      placeholder="Paste the job description here..."
+                      value={jobSpecText}
+                      onChange={(e) => setJobSpecText(e.target.value)}
+                      className="bg-background"
+                    />
+                  </div>
+                  <Button type="submit" className="w-full gap-2">
+                    <Sparkles className="h-4 w-4" aria-hidden="true" />
+                    Create &amp; Open Studio
+                  </Button>
+                </form>
+              </DialogContent>
+            </Dialog>
+          }
+        >
+          <p>
+            Track progress from first save to final offer, tailor bespoke kits, and export ATS PDFs.
+          </p>
+        </Folio>
+
+        {applications.length === 0 && (
+          <section className="paper flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between">
+            <div className="space-y-1">
+              <h2 className="text-base font-bold">Start your pipeline in one click</h2>
+              <p className="text-sm text-muted-foreground">
+                Your board is empty. Scan free job boards, import your CV into your Master Profile, or add a role manually.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2 shrink-0">
+              <Button asChild size="sm">
+                <Link to="/discover">Scan free job boards</Link>
+              </Button>
+              <Button asChild size="sm" variant="outline">
+                <Link to="/profile">Import CV into Profile</Link>
+              </Button>
+              <Button type="button" size="sm" variant="outline" onClick={() => setNewOpen(true)}>
+                Add a role manually
+              </Button>
+            </div>
+          </section>
+        )}
 
         {/* KPI Monitoring Strip */}
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -205,7 +251,7 @@ export default function BoardPage() {
               <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
                 Active Pipeline
               </p>
-              <p className="mt-1 text-3xl font-bold text-foreground">{metrics.activeCount}</p>
+              <p className="kpi-value mt-1 text-3xl font-bold text-foreground">{metrics.activeCount}</p>
             </CardContent>
           </Card>
           <Card className="border-border bg-card">
@@ -213,7 +259,7 @@ export default function BoardPage() {
               <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
                 Interviewing
               </p>
-              <p className="mt-1 text-3xl font-bold text-primary">{metrics.interviewing}</p>
+              <p className="kpi-value mt-1 text-3xl font-bold text-primary">{metrics.interviewing}</p>
             </CardContent>
           </Card>
           <Card className="border-border bg-card">
@@ -221,7 +267,7 @@ export default function BoardPage() {
               <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
                 Average Match
               </p>
-              <p className="mt-1 text-3xl font-bold text-foreground">
+              <p className="kpi-value mt-1 text-3xl font-bold text-foreground">
                 {metrics.avgMatch !== null ? `${metrics.avgMatch}%` : "—"}
               </p>
             </CardContent>
@@ -231,9 +277,9 @@ export default function BoardPage() {
               <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
                 Follow-ups / Stale
               </p>
-              <p className="mt-1 flex items-center gap-2 text-3xl font-bold text-foreground">
+              <p className="kpi-value mt-1 flex items-center gap-2 text-3xl font-bold text-foreground">
                 {metrics.dueCount}
-                {metrics.dueCount > 0 && <AlertTriangle className="h-5 w-5 text-destructive" />}
+                {metrics.dueCount > 0 && <AlertTriangle className="h-5 w-5 text-destructive" aria-hidden="true" />}
               </p>
             </CardContent>
           </Card>
@@ -281,15 +327,30 @@ export default function BoardPage() {
             Mark the CV you sent and add a strategy in Refine → Version History to keep interview credit after rejection.
             Older records may undercount interviews. Small samples are indicative only.
           </p>
-          <div className="max-h-72 overflow-auto">
-            <table className="w-full text-left text-sm">
-              <thead><tr><th>Group</th><th>Interviews / sent</th><th>Rate</th></tr></thead>
-              <tbody>{outcomes(visibleApplications).map(([name, row]) => (
-                <tr key={name} className="border-t"><td className="py-2 break-words">{name}</td>
-                  <td>{row.interviews} / {row.total}</td><td>{Math.round(100 * row.interviews / row.total)}%</td></tr>
+          <div
+            className="responsive-table-wrap max-h-72"
+            role="region"
+            aria-labelledby="outcomes-table-caption"
+            tabIndex={0}
+          >
+            <table className="responsive-table text-left text-sm">
+              <caption id="outcomes-table-caption" className="sr-only">Interview outcomes by role, CV, and strategy</caption>
+              <thead>
+                <tr>
+                  <th scope="col" className="p-2">Group</th>
+                  <th scope="col" className="p-2">Interviews / sent</th>
+                  <th scope="col" className="p-2">Rate</th>
+                </tr>
+              </thead>
+              <tbody>{outcomeRows.map(([name, row]) => (
+                <tr key={name} className="border-t">
+                  <th scope="row" className="p-2 text-left font-medium break-words">{name}</th>
+                  <td data-label="Interviews / sent" className="p-2">{row.interviews} / {row.total}</td>
+                  <td data-label="Rate" className="p-2">{Math.round(100 * row.interviews / row.total)}%</td>
+                </tr>
               ))}</tbody>
             </table>
-            {!outcomes(visibleApplications).length && <p className="py-3 text-sm">Mark your first application as applied to see results.</p>}
+            {!outcomeRows.length && <p className="py-3 text-sm">Mark your first application as applied to see results.</p>}
           </div>
         </details>
 
@@ -307,7 +368,10 @@ export default function BoardPage() {
               <Card key={colStatus} className="flex flex-col border-border bg-card/90">
                 <CardHeader className="flex-row items-center justify-between space-y-0 pb-3">
                   <div>
-                    <CardTitle as="h2" className="text-base font-bold"><span className="mr-2 inline-block h-2.5 w-2.5 rounded-full" style={{ backgroundColor: ({saved:"#6394c1", drafting:"#a082d5", applied:"#e3a146", interviewing:"#209987", offer:"#76ae2a", archived:"#8b9691", rejected:"#ca6262"})[colStatus] }} />{meta.label}</CardTitle>
+                    <CardTitle as="h2" className="text-base font-bold">
+                      <span className={STATUS_DOT_CLASS[colStatus]} aria-hidden="true" />
+                      {meta.label}
+                    </CardTitle>
                     <p className="text-xs text-muted-foreground">{meta.description}</p>
                   </div>
                   <Badge variant="secondary" className="font-mono">
@@ -327,7 +391,7 @@ export default function BoardPage() {
                       return (
                         <div
                           key={app.id}
-                          className="space-y-2.5 rounded-xl border border-border bg-background/70 p-3.5 transition-all hover:border-primary/60"
+                          className="space-y-2.5 rounded-xl border border-border bg-background/70 p-3.5 transition-colors hover:border-primary/60"
                         >
                           <div className="flex items-start justify-between gap-2">
                             <div className="min-w-0">
@@ -336,10 +400,10 @@ export default function BoardPage() {
                                 className="inline-flex items-center gap-1 font-bold leading-snug hover:text-primary hover:underline"
                               >
                                 <span className="truncate">{app.roleTitle}</span>
-                                <ArrowUpRight className="h-3.5 w-3.5 shrink-0" />
+                                <ArrowUpRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                               </Link>
                               <p className="flex items-center gap-1 text-xs text-muted-foreground">
-                                <Building2 className="h-3 w-3" />
+                                <Building2 className="h-3 w-3" aria-hidden="true" />
                                 {app.company}
                               </p>
                             </div>
@@ -363,13 +427,13 @@ export default function BoardPage() {
                             )}
                             {due && (
                               <Badge variant="destructive" className="gap-1 text-[10px]">
-                                <Clock className="h-2.5 w-2.5" />
+                                <Clock className="h-2.5 w-2.5" aria-hidden="true" />
                                 Follow-up due
                               </Badge>
                             )}
                             {!due && stale && (
                               <Badge variant="outline" className="gap-1 text-[10px]">
-                                <Calendar className="h-2.5 w-2.5" />
+                                <Calendar className="h-2.5 w-2.5" aria-hidden="true" />
                                 7d+ no update
                               </Badge>
                             )}
@@ -382,7 +446,7 @@ export default function BoardPage() {
                                 void updateApplication(app.id, { status: val as ApplicationStatus })
                               }
                             >
-                              <SelectTrigger aria-label={`Status for ${app.roleTitle}`} className="h-7 w-32 bg-card text-xs">
+                              <SelectTrigger aria-label={`Status for ${app.roleTitle}`} className="h-8 w-32 bg-card text-xs">
                                 <SelectValue />
                               </SelectTrigger>
                               <SelectContent>
@@ -400,21 +464,21 @@ export default function BoardPage() {
                                   href={safeJobUrl}
                                   target="_blank"
                                   rel="noopener noreferrer"
-                                  className="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
-                                  aria-label="Open job posting"
+                                  className="inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
+                                  aria-label={`Open job posting for ${app.roleTitle} at ${app.company}`}
                                 >
-                                  <ExternalLink className="h-3.5 w-3.5" />
+                                  <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                                 </a>
                               )}
                               <Button
                                 type="button"
                                 variant="ghost"
                                 size="icon"
-                                className="h-7 w-7 text-destructive"
-                                onClick={() => void deleteApplication(app.id)}
+                                className="h-8 w-8 text-destructive"
+                                onClick={() => setDeleteTarget(app)}
                                 aria-label={`Delete ${app.roleTitle}`}
                               >
-                                <Trash2 className="h-3.5 w-3.5" />
+                                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                               </Button>
                             </div>
                           </div>
@@ -428,6 +492,33 @@ export default function BoardPage() {
           })}
         </div>
       </main>
+
+      <AlertDialog open={deleteTarget !== null} onOpenChange={(open) => !open && setDeleteTarget(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete application?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This will permanently delete <strong>{deleteTarget?.roleTitle}</strong> at{" "}
+              <strong>{deleteTarget?.company}</strong> and its tailored versions. This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              onClick={() => {
+                if (deleteTarget) {
+                  void deleteApplication(deleteTarget.id);
+                }
+                setDeleteTarget(null);
+              }}
+            >
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
       <Footer />
     </div>
   );

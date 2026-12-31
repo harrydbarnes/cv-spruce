@@ -708,11 +708,38 @@ export function printCleanDocument(
   markdownContent: string,
   theme: PdfTheme = "classic"
 ) {
-  const win = window.open("", "_blank", "width=850,height=1000");
-  if (!win) return;
-  win.opener = null;
-  win.document.write(buildStandalonePrintHtml(title, markdownContent, theme));
-  win.document.close();
-  win.focus();
-  win.print();
+  const html = buildStandalonePrintHtml(title, markdownContent, theme);
+  const iframe = document.createElement("iframe");
+  iframe.title = title || "Print preview";
+  iframe.setAttribute("aria-hidden", "true");
+  iframe.tabIndex = -1;
+  iframe.style.position = "fixed";
+  iframe.style.inlineSize = "0";
+  iframe.style.blockSize = "0";
+  iframe.style.border = "0";
+  iframe.style.insetInlineStart = "-9999px";
+
+  const cleanup = () => {
+    window.setTimeout(() => iframe.remove(), 1000);
+  };
+
+  iframe.addEventListener(
+    "load",
+    () => {
+      const win = iframe.contentWindow;
+      if (!win) {
+        iframe.remove();
+        return;
+      }
+      win.addEventListener("afterprint", cleanup, { once: true });
+      win.focus();
+      win.print();
+      // Fallback cleanup in case afterprint does not fire in a browser.
+      window.setTimeout(() => iframe.remove(), 60_000);
+    },
+    { once: true }
+  );
+
+  iframe.srcdoc = html;
+  document.body.appendChild(iframe);
 }

@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import {
@@ -8,6 +9,7 @@ import {
   KeyRound,
   HelpCircle,
   CheckCircle2,
+  Palette,
 } from "lucide-react";
 import {
   Dialog,
@@ -17,6 +19,13 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
+import {
+  getStoredTheme,
+  getSystemDark,
+  setThemePreference,
+  THEME_CHANGE_EVENT,
+  type ThemePreference,
+} from "@/lib/theme";
 
 interface HelpDialogProps {
   open: boolean;
@@ -56,6 +65,24 @@ const TABS_GUIDE = [
 
 export function HelpDialog({ open, onOpenChange }: HelpDialogProps) {
   const { toast } = useToast();
+  const [themePref, setThemePref] = useState<ThemePreference>(() => getStoredTheme());
+  const systemDark = getSystemDark();
+
+  useEffect(() => {
+    const onThemeChange = (e: Event) => {
+      setThemePref((e as CustomEvent<ThemePreference>).detail);
+    };
+    window.addEventListener(THEME_CHANGE_EVENT, onThemeChange);
+    return () => window.removeEventListener(THEME_CHANGE_EVENT, onThemeChange);
+  }, []);
+
+  const themeOptions: { value: ThemePreference; label: string }[] = [
+    { value: null, label: `System (${systemDark ? "dark" : "light"})` },
+    { value: "light", label: "Light" },
+    { value: "dark", label: "Dark" },
+    { value: "lime", label: "OG Lime" },
+  ];
+
   const appUrl = new URL(import.meta.env.BASE_URL, window.location.origin);
   const bookmarklet = "javascript:(()=>{const u=new URL(" + JSON.stringify(appUrl.href)
     + ");u.searchParams.set('url',location.href);u.searchParams.set('title',document.title);window.open(u.href,'_blank','noopener,noreferrer')})();";
@@ -74,7 +101,7 @@ export function HelpDialog({ open, onOpenChange }: HelpDialogProps) {
       <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-xl border-border bg-card">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-xl font-bold">
-            <HelpCircle className="h-5 w-5 text-primary" />
+            <HelpCircle className="h-5 w-5 text-primary" aria-hidden="true" />
             How CV Spruce Works
           </DialogTitle>
           <DialogDescription className="text-muted-foreground">
@@ -83,10 +110,31 @@ export function HelpDialog({ open, onOpenChange }: HelpDialogProps) {
         </DialogHeader>
 
         <div className="space-y-4 text-sm">
+          <section className="rounded-xl border border-border bg-background/70 p-3.5 space-y-2" aria-labelledby="appearance-heading">
+            <h3 id="appearance-heading" className="flex items-center gap-2 font-semibold text-foreground text-xs uppercase tracking-wider">
+              <Palette className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+              Appearance
+            </h3>
+            <div className="flex flex-wrap gap-2" role="group" aria-label="Color theme">
+              {themeOptions.map((opt) => (
+                <Button
+                  key={opt.value ?? "system"}
+                  type="button"
+                  size="sm"
+                  variant={themePref === opt.value ? "default" : "outline"}
+                  aria-pressed={themePref === opt.value}
+                  onClick={() => setThemePreference(opt.value)}
+                >
+                  {opt.label}
+                </Button>
+              ))}
+            </div>
+          </section>
+
           {/* API Key vs Free clarity */}
           <div className="rounded-xl border border-border bg-background/70 p-3.5 space-y-1.5">
             <p className="flex items-center gap-2 font-semibold text-foreground text-xs uppercase tracking-wider">
-              <KeyRound className="h-3.5 w-3.5 text-primary" />
+              <KeyRound className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
               When is an API Key needed?
             </p>
             <p className="text-xs text-muted-foreground leading-relaxed">

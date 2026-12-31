@@ -61,7 +61,6 @@ import {
   generateUkSalaryCoachWithBruce,
   downloadMarkdownFile,
   printCleanDocument,
-  markdownToPrintHtml,
   extractAtsKeywordCoverage,
   buildFollowUpIcs,
   downloadIcsFile,
@@ -78,6 +77,7 @@ import { downloadApplyPackZip } from "@/lib/zip-pack";
 import type { ModelType } from "@/lib/types";
 import { useToast } from "@/hooks/use-toast";
 import { getSafeHttpUrl } from "@/lib/validation-utils";
+import { CvMarkdownPreview } from "@/components/CvMarkdownPreview";
 import Footer from "@/components/Footer";
 
 const callers = {
@@ -226,11 +226,6 @@ export default function ApplicationDetailPage() {
     [app?.jobSpecText, app?.tailoredCv]
   );
 
-  const cvPreviewHtml = useMemo(
-    () => markdownToPrintHtml(app?.tailoredCv ?? ""),
-    [app?.tailoredCv]
-  );
-
   const quickCopyFields = useMemo(
     () =>
       [
@@ -248,7 +243,7 @@ export default function ApplicationDetailPage() {
   if (!app) {
     return (
       <div className="min-h-screen bg-background">
-        <main className="container mx-auto max-w-3xl px-4 py-16 text-center">
+        <main id="main-content" tabIndex={-1} className="container mx-auto max-w-3xl px-4 py-16 text-center outline-none">
           <h1 className="text-2xl font-bold">Application not found</h1>
           <p className="mt-2 text-sm text-muted-foreground">
             It may have been deleted or not synced yet.
@@ -680,7 +675,7 @@ export default function ApplicationDetailPage() {
 
   return (
     <div className="min-h-screen bg-background">
-      <main id="main-content" className="container mx-auto max-w-7xl space-y-6 px-4 py-6 pb-20">
+      <main id="main-content" tabIndex={-1} className="container mx-auto max-w-7xl space-y-6 px-4 py-6 pb-20 outline-none">
         {/* Top bar */}
         <div className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-5 lg:flex-row lg:items-center lg:justify-between">
           <div className="space-y-1">
@@ -1112,12 +1107,9 @@ export default function ApplicationDetailPage() {
                       )}
 
                       {cvViewMode !== "edit" && (
-                        <div className="h-[490px] overflow-y-auto rounded-lg border border-border bg-white p-5 text-zinc-900 shadow-inner">
+                        <div className="h-[490px] overflow-y-auto rounded-lg border border-border bg-white p-5 text-zinc-900 shadow-inner [color-scheme:light]">
                           {app.tailoredCv.trim() ? (
-                            <div
-                              className="prose prose-sm max-w-none [&_h1]:text-lg [&_h1]:font-bold [&_h1]:mb-1 [&_h2]:text-xs [&_h2]:font-bold [&_h2]:uppercase [&_h2]:tracking-wider [&_h2]:border-b [&_h2]:border-zinc-200 [&_h2]:pb-1 [&_h2]:mt-4 [&_h2]:mb-2 [&_h3]:text-sm [&_h3]:font-semibold [&_h3]:mt-2.5 [&_ul]:list-disc [&_ul]:pl-5 [&_li]:my-0.5 [&_p]:my-1.5 [&_p]:text-xs [&_li]:text-xs"
-                              dangerouslySetInnerHTML={{ __html: cvPreviewHtml }}
-                            />
+                            <CvMarkdownPreview markdown={app.tailoredCv} />
                           ) : (
                             <p className="text-xs text-zinc-500">
                               Live CV preview will appear here once generated or typed.

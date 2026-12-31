@@ -1,4 +1,4 @@
-import { memo, useCallback } from "react";
+import { memo, useCallback, useId } from "react";
 import { motion } from "framer-motion";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -63,6 +63,7 @@ const TailorSection = ({
   apiWorkload,
   setApiWorkload
 }: TailorSectionProps) => {
+  const keywordsId = useId();
   const handleCoverLetterStyleChange = useCallback((v: string) => {
     setCoverLetterStyle(v as CoverLetterStyle);
   }, [setCoverLetterStyle]);
@@ -79,12 +80,13 @@ const TailorSection = ({
       className="space-y-6"
     >
       <div className="space-y-3">
-        <Label className="text-sm font-semibold">Keywords To Add</Label>
+        <Label htmlFor={keywordsId} className="text-sm font-semibold">Keywords To Add</Label>
         <Textarea
+          id={keywordsId}
           placeholder="Enter keywords to include in your CV..."
           value={keywords}
           onChange={(e) => setKeywords(e.target.value)}
-          className="min-h-[100px] transition-all duration-200 focus:border-hero-500 focus:ring-hero-500"
+          className="min-h-[100px] transition-[border-color,box-shadow] duration-200 focus:border-hero-500 focus:ring-hero-500"
         />
       </div>
 
@@ -106,6 +108,7 @@ const TailorSection = ({
             onChange={handleCoverLetterStyleChange}
             disabled={apiWorkload === "Minimal"}
             layoutId="cover-letter-style"
+            ariaLabel="Cover letter style"
           />
           {apiWorkload === "Minimal" && (
             <p className="text-xs text-muted-foreground">
@@ -121,6 +124,7 @@ const TailorSection = ({
             value={apiWorkload}
             onChange={handleApiWorkloadChange}
             layoutId="api-workload"
+            ariaLabel="API workload"
           />
         </div>
       </div>

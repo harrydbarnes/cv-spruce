@@ -57,6 +57,7 @@ import { computeScanCadence } from "@/lib/scan-cadence";
 import type { ModelType } from "@/lib/types";
 import { useToast } from "@/hooks/use-toast";
 import { getSafeHttpUrl } from "@/lib/validation-utils";
+import { Folio } from "@/components/Folio";
 import Footer from "@/components/Footer";
 
 const UK_QUICK_PRESETS: Array<{
@@ -326,64 +327,56 @@ export default function DiscoverPage() {
 
   return (
     <div className="min-h-screen bg-background">
-      <main id="main-content" className="container mx-auto max-w-6xl space-y-6 px-4 py-8 pb-20">
+      <main id="main-content" tabIndex={-1} className="container mx-auto max-w-6xl space-y-6 px-4 py-8 pb-20 outline-none">
         {/* Header */}
-        <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-          <div>
-            <h1 className="workspace-title flex items-center gap-3">
-              <Compass className="h-8 w-8 text-primary" />
-              Discover Jobs
-            </h1>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Find roles that fit your profile. Save or pass to refine your matches.
-            </p>
-            <div className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-border bg-card/80 px-3 py-1 text-xs text-muted-foreground">
-              <Clock className="h-3.5 w-3.5 text-primary" />
-              <span className="font-semibold text-foreground">
-                Auto-scan: {scanCadence.label}
-              </span>
-              <span>· {scanCadence.reason}</span>
-            </div>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <a href="#watchers" className="py-2 text-sm font-semibold underline underline-offset-4 lg:hidden">Edit watchers</a>
-            <Button variant="outline" onClick={() => navigate("/profile?nextMove=1")}>Find my next move</Button>
-            <Button onClick={handleScan} disabled={scanning} className="gap-2">
-              {scanning ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <RefreshCw className="h-4 w-4" />
-              )}
-              {scanning ? "Scanning Feeds..." : "Scan Watchers Now"}
-            </Button>
-
-            <div className="flex items-center gap-1.5">
-              <Select value={scoreModel} onValueChange={(v) => setScoreModel(v as ModelType)}>
-                <SelectTrigger aria-label="AI scoring provider" className="h-10 w-28 bg-card">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="gemini">Gemini</SelectItem>
-                  <SelectItem value="claude">Claude</SelectItem>
-                  <SelectItem value="openai">OpenAI</SelectItem>
-                </SelectContent>
-              </Select>
-              <Button
-                variant="outline"
-                onClick={handleAiDeepScore}
-                disabled={aiScoring || visibleJobs.length === 0}
-                className="gap-2"
-              >
-                {aiScoring ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
+        <Folio
+          compact
+          label={`Free watchers · Auto-scan ${scanCadence.label}`}
+          title="Discover Jobs"
+          actions={
+            <>
+              <a href="#watchers" className="py-2 text-sm font-semibold underline underline-offset-4 lg:hidden">Edit watchers</a>
+              <Button variant="secondary" onClick={() => navigate("/profile?nextMove=1")}>Find my next move</Button>
+              <Button onClick={handleScan} disabled={scanning} className="gap-2 bg-hero-500 text-hero-800 hover:bg-hero-600">
+                {scanning ? (
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
                 ) : (
-                  <Sparkles className="h-4 w-4" />
+                  <RefreshCw className="h-4 w-4" aria-hidden="true" />
                 )}
-                AI Re-Rank
+                {scanning ? "Scanning Feeds..." : "Scan Watchers Now"}
               </Button>
-            </div>
-          </div>
-        </div>
+              <div className="flex items-center gap-1.5">
+                <Select value={scoreModel} onValueChange={(v) => setScoreModel(v as ModelType)}>
+                  <SelectTrigger aria-label="AI scoring provider" className="h-10 w-28 bg-card text-foreground">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="gemini">Gemini</SelectItem>
+                    <SelectItem value="claude">Claude</SelectItem>
+                    <SelectItem value="openai">OpenAI</SelectItem>
+                  </SelectContent>
+                </Select>
+                <Button
+                  variant="secondary"
+                  onClick={handleAiDeepScore}
+                  disabled={aiScoring || visibleJobs.length === 0}
+                  className="gap-2"
+                >
+                  {aiScoring ? (
+                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                  ) : (
+                    <Sparkles className="h-4 w-4" aria-hidden="true" />
+                  )}
+                  AI Re-Rank
+                </Button>
+              </div>
+            </>
+          }
+        >
+          <p>
+            Find roles that fit your profile — no API key needed to scan. {scanCadence.reason}.
+          </p>
+        </Folio>
 
         {/* Watchers Panel (below results on mobile, left sidebar on desktop) */}
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
@@ -461,8 +454,9 @@ export default function DiscoverPage() {
 
                 {needsSlug && (
                   <div className="space-y-1">
-                    <Label className="text-xs">Company Board Slug</Label>
+                    <Label htmlFor="watcher-company-slug" className="text-xs">Company Board Slug</Label>
                     <Input
+                      id="watcher-company-slug"
                       placeholder="e.g. monzo, deliveroo, synthesia"
                       value={newSlug}
                       onChange={(e) => setNewSlug(e.target.value)}
@@ -474,8 +468,9 @@ export default function DiscoverPage() {
                 {isUkBoard && (
                   <div className="space-y-2 rounded-lg border border-border bg-card/70 p-2.5">
                     <div className="space-y-1">
-                      <Label className="text-xs">UK Location (e.g. London, Manchester, UK)</Label>
+                      <Label htmlFor="watcher-uk-location" className="text-xs">UK Location (e.g. London, Manchester, UK)</Label>
                       <Input
+                        id="watcher-uk-location"
                         placeholder="London"
                         value={newLocation}
                         onChange={(e) => setNewLocation(e.target.value)}
@@ -488,19 +483,28 @@ export default function DiscoverPage() {
                           Adzuna UK Free API Keys (this tab only)
                         </p>
                         <div className="grid grid-cols-2 gap-1.5">
-                          <Input
-                            placeholder="App ID"
-                            value={adzunaAppId}
-                            onChange={(e) => setAdzunaAppId(e.target.value)}
-                            className="bg-background h-8 text-xs"
-                          />
-                          <Input
-                            type="password"
-                            placeholder="App Key"
-                            value={adzunaAppKey}
-                            onChange={(e) => setAdzunaAppKey(e.target.value)}
-                            className="bg-background h-8 text-xs"
-                          />
+                          <div className="space-y-1">
+                            <Label htmlFor="adzuna-app-id" className="sr-only">Adzuna App ID</Label>
+                            <Input
+                              id="adzuna-app-id"
+                              placeholder="App ID"
+                              value={adzunaAppId}
+                              onChange={(e) => setAdzunaAppId(e.target.value)}
+                              className="bg-background h-8 text-xs"
+                            />
+                          </div>
+                          <div className="space-y-1">
+                            <Label htmlFor="adzuna-app-key" className="sr-only">Adzuna App Key</Label>
+                            <Input
+                              id="adzuna-app-key"
+                              type="password"
+                              autoComplete="off"
+                              placeholder="App Key"
+                              value={adzunaAppKey}
+                              onChange={(e) => setAdzunaAppKey(e.target.value)}
+                              className="bg-background h-8 text-xs"
+                            />
+                          </div>
                         </div>
                         <Button
                           type="button"
@@ -517,8 +521,11 @@ export default function DiscoverPage() {
                         <p className="text-[11px] font-semibold text-muted-foreground">
                           Reed.co.uk Free API Key (this tab only)
                         </p>
+                        <Label htmlFor="reed-api-key" className="sr-only">Reed API Key</Label>
                         <Input
+                          id="reed-api-key"
                           type="password"
+                          autoComplete="off"
                           placeholder="Reed API Key"
                           value={reedApiKey}
                           onChange={(e) => setReedApiKey(e.target.value)}
@@ -539,8 +546,9 @@ export default function DiscoverPage() {
                 )}
 
                 <div className="space-y-1">
-                  <Label className="text-xs">Keyword Filter (optional)</Label>
+                  <Label htmlFor="watcher-keyword-filter" className="text-xs">Keyword Filter (optional)</Label>
                   <Input
+                    id="watcher-keyword-filter"
                     placeholder="e.g. frontend, typescript, product"
                     value={newQuery}
                     onChange={(e) => setNewQuery(e.target.value)}
@@ -549,8 +557,9 @@ export default function DiscoverPage() {
                 </div>
 
                 <div className="space-y-1">
-                  <Label className="text-xs">Watcher Label (optional)</Label>
+                  <Label htmlFor="watcher-label" className="text-xs">Watcher Label (optional)</Label>
                   <Input
+                    id="watcher-label"
                     placeholder="e.g. Senior React Roles UK"
                     value={newName}
                     onChange={(e) => setNewName(e.target.value)}
@@ -689,7 +698,7 @@ export default function DiscoverPage() {
             ) : (
               <div className="space-y-3">
                 <h2 className="text-sm font-medium" role="status">Showing {Math.min(limit, visibleJobs.length)} of {visibleJobs.length} matching roles</h2>
-                {visibleJobs.slice(0, limit).map(({ job, fit, signal }) => {
+                {visibleJobs.slice(0, limit).map(({ job, fit, signal }, idx) => {
                   const safeJobUrl = getSafeHttpUrl(job.url);
                   const existing = findMatchingApplication(job, applications);
                   const showSavedPassReasons = !hideDisliked && job.feedback === "disliked";
@@ -697,7 +706,7 @@ export default function DiscoverPage() {
                   return (
                   <Card
                     key={job.id}
-                    className="discover-job-card [overflow-wrap:anywhere] border-border bg-card transition-all hover:neon-glow"
+                    className={`${idx >= 3 ? "discover-job-card " : ""}[overflow-wrap:anywhere] border-border bg-card transition-shadow hover:neon-glow`}
                   >
                     <CardContent className="p-5">
                       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">

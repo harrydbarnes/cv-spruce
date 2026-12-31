@@ -193,13 +193,16 @@ export function useCareerProfile() {
     if (typeof window === "undefined") return new Date().toISOString();
     return localStorage.getItem(accountKey("cv-spruce-last-active-at", user?.id)) || new Date().toISOString();
   });
+  const lastActiveAtRef = useRef(lastActiveAt);
+  lastActiveAtRef.current = lastActiveAt;
 
   const touchActivity = useCallback(async () => {
     const nowIso = new Date().toISOString();
-    const prevMs = new Date(lastActiveAt).getTime();
+    const prevMs = new Date(lastActiveAtRef.current).getTime();
     // Throttle cloud writes to at most once per hour
     const shouldWriteCloud = Number.isNaN(prevMs) || Date.now() - prevMs >= 60 * 60 * 1000;
 
+    lastActiveAtRef.current = nowIso;
     setLastActiveAt(nowIso);
     if (typeof window !== "undefined") {
       localStorage.setItem(accountKey("cv-spruce-last-active-at", user?.id), nowIso);
@@ -211,7 +214,7 @@ export function useCareerProfile() {
         .update({ last_active_at: nowIso })
         .eq("user_id", user.id);
     }
-  }, [lastActiveAt, user]);
+  }, [user]);
 
   const strength = useMemo(() => calculateProfileStrength(profile), [profile]);
 

@@ -24,7 +24,7 @@ const GenerateButton = ({ loading, missingRequirements, onGenerate }: GenerateBu
       disabled={isDisabled}
       aria-describedby={showPopover ? hintId : undefined}
       size="lg"
-      className="w-full gap-2 text-base font-semibold bg-hero-500 text-hero-800 transition-all duration-300 hover:bg-hero-600 disabled:opacity-50 disabled:pointer-events-none"
+      className="w-full gap-2 text-base font-semibold bg-hero-500 text-hero-800 transition-colors duration-300 hover:bg-hero-600 disabled:opacity-50 disabled:pointer-events-none"
     >
       {loading ? (
         <>

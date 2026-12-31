@@ -1,22 +1,17 @@
-import { lazy, Suspense, useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { Toaster } from "@/components/ui/toaster";
-import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route, useLocation, useNavigationType } from "react-router-dom";
-import { AnimatePresence, MotionConfig, motion } from "framer-motion";
+import {
+  createBrowserRouter,
+  Outlet,
+  RouterProvider,
+  useLocation,
+  useNavigationType,
+} from "react-router-dom";
+import { MotionConfig } from "framer-motion";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { TopNav } from "@/components/layout/TopNav";
-const Index = lazy(() => import("./pages/Index"));
-
-// Route-level code splitting so Quick Tailor (/) loads fast
-const DiscoverPage = lazy(() => import("./pages/DiscoverPage"));
-const PrivacyPage = lazy(() => import("./pages/PrivacyPage"));
-const TodayPage = lazy(() => import("./pages/TodayPage"));
-const BoardPage = lazy(() => import("./pages/BoardPage"));
-const ApplicationDetailPage = lazy(() => import("./pages/ApplicationDetailPage"));
-const ProfilePage = lazy(() => import("./pages/ProfilePage"));
-const NotFound = lazy(() => import("./pages/NotFound"));
 
 const queryClient = new QueryClient();
 
@@ -37,42 +32,70 @@ const getPageTitle = (pathname: string): string => {
   return "Page Not Found | CV Spruce";
 };
 
-const AnimatedRoutes = () => {
+const RootLayout = () => {
   const location = useLocation();
   const navigation = useNavigationType();
-  useEffect(() => {
-    if (navigation === "PUSH" && !location.hash) window.scrollTo(0, 0);
-  }, [location.pathname, location.hash, navigation]);
+  const hasMountedRef = useRef(false);
+  const prevPathRef = useRef(location.pathname);
 
   useEffect(() => {
     document.title = getPageTitle(location.pathname);
   }, [location.pathname]);
 
+  useEffect(() => {
+    if (navigation === "PUSH" && !location.hash) window.scrollTo(0, 0);
+
+    if (!hasMountedRef.current) {
+      hasMountedRef.current = true;
+      prevPathRef.current = location.pathname;
+      return;
+    }
+
+    if (prevPathRef.current === location.pathname) return;
+    prevPathRef.current = location.pathname;
+
+    // Move focus to the new route heading or main landmark after navigation.
+    const focusTimer = window.setTimeout(() => {
+      const heading = document.querySelector<HTMLElement>("main h1, h1");
+      if (heading) {
+        if (!heading.hasAttribute("tabindex")) heading.setAttribute("tabindex", "-1");
+        heading.focus({ preventScroll: true });
+      } else {
+        document.getElementById("main-content")?.focus({ preventScroll: true });
+      }
+    }, 0);
+
+    return () => window.clearTimeout(focusTimer);
+  }, [location.pathname, location.hash, navigation]);
+
   return (
-    <AnimatePresence initial={false}>
-      <motion.div
-        key={location.pathname}
-        initial={{ opacity: 0, y: 8 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-      >
-        <Suspense fallback={<RouteFallback />}>
-          <Routes location={location}>
-            <Route path="/" element={<Index />} />
-            <Route path="/discover" element={<DiscoverPage />} />
-            <Route path="/privacy" element={<PrivacyPage />} />
-            <Route path="/today" element={<TodayPage />} />
-            <Route path="/board" element={<BoardPage />} />
-            <Route path="/applications/:id" element={<ApplicationDetailPage />} />
-            <Route path="/profile" element={<ProfilePage />} />
-            {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
-            <Route path="*" element={<NotFound />} />
-          </Routes>
-        </Suspense>
-      </motion.div>
-    </AnimatePresence>
+    <>
+      <TopNav />
+      <Outlet />
+    </>
   );
 };
+
+// Use React Router lazy route loaders so chunks resolve before View Transitions snapshot the DOM.
+const router = createBrowserRouter(
+  [
+    {
+      element: <RootLayout />,
+      hydrateFallbackElement: <RouteFallback />,
+      children: [
+        { path: "/", lazy: async () => ({ Component: (await import("./pages/Index")).default }) },
+        { path: "/discover", lazy: async () => ({ Component: (await import("./pages/DiscoverPage")).default }) },
+        { path: "/privacy", lazy: async () => ({ Component: (await import("./pages/PrivacyPage")).default }) },
+        { path: "/today", lazy: async () => ({ Component: (await import("./pages/TodayPage")).default }) },
+        { path: "/board", lazy: async () => ({ Component: (await import("./pages/BoardPage")).default }) },
+        { path: "/applications/:id", lazy: async () => ({ Component: (await import("./pages/ApplicationDetailPage")).default }) },
+        { path: "/profile", lazy: async () => ({ Component: (await import("./pages/ProfilePage")).default }) },
+        { path: "*", lazy: async () => ({ Component: (await import("./pages/NotFound")).default }) },
+      ],
+    },
+  ],
+  { basename: import.meta.env.BASE_URL }
+);
 
 const App = () => (
   <MotionConfig reducedMotion="user">
@@ -80,11 +103,7 @@ const App = () => (
       <AuthProvider>
         <TooltipProvider>
           <Toaster />
-          <Sonner />
-          <BrowserRouter basename={import.meta.env.BASE_URL}>
-            <TopNav />
-            <AnimatedRoutes />
-          </BrowserRouter>
+          <RouterProvider router={router} />
         </TooltipProvider>
       </AuthProvider>
     </QueryClientProvider>

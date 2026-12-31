@@ -72,8 +72,11 @@ export async function callOpenAiApi(
   const textContent = data?.choices?.[0]?.message?.content;
 
   if (!textContent) {
-    console.error("OpenAI API unexpected response:", data);
-    throw new Error("The API returned an empty response. Check console for details.");
+    console.error("OpenAI API returned empty content", {
+      type: typeof data,
+      keys: data && typeof data === "object" ? Object.keys(data) : [],
+    });
+    throw new Error("The API returned an empty response.");
   }
 
   try {

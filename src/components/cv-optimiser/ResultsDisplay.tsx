@@ -54,7 +54,7 @@ const ResultsDisplay = ({
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <Select value={pdfTheme} onValueChange={(v) => setPdfTheme(v as PdfTheme)}>
-              <SelectTrigger className="h-8 w-36 bg-background text-xs">
+              <SelectTrigger aria-label="CV PDF theme" className="h-8 w-36 bg-background text-xs">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -91,7 +91,7 @@ const ResultsDisplay = ({
         </div>
         <div className="flex flex-col md:flex-row gap-6">
           <div className="flex-shrink-0 flex flex-col items-center justify-center p-4 bg-muted rounded-lg w-full md:w-32 h-fit">
-            <span className="text-3xl font-bold text-primary">{data.match_percentage}%</span>
+            <span className="kpi-value text-3xl font-bold text-primary">{data.match_percentage}%</span>
             <span className="text-xs text-muted-foreground text-center mt-1">Initial Match</span>
           </div>
 
@@ -99,8 +99,8 @@ const ResultsDisplay = ({
             {/* Positives Section */}
             {data.matching_highlights && data.matching_highlights.length > 0 && (
               <div>
-                <h3 className="text-sm font-semibold mb-2 text-green-600 dark:text-green-400 flex items-center gap-2">
-                  <span className="h-2 w-2 rounded-full bg-green-500" />
+                <h3 className="text-sm font-semibold mb-2 text-green-700 dark:text-green-400 flex items-center gap-2">
+                  <span className="h-2 w-2 rounded-full bg-green-700 dark:bg-green-400" aria-hidden="true" />
                   Key Strengths (Positives)
                 </h3>
                 <ul className="list-disc pl-5 space-y-1">
@@ -115,8 +115,8 @@ const ResultsDisplay = ({
 
             {/* Gaps Section */}
             <div>
-              <h3 className="text-sm font-semibold mb-2 text-amber-600 dark:text-amber-400 flex items-center gap-2">
-                <span className="h-2 w-2 rounded-full bg-amber-500" />
+              <h3 className="text-sm font-semibold mb-2 text-amber-700 dark:text-amber-400 flex items-center gap-2">
+                <span className="h-2 w-2 rounded-full bg-amber-700 dark:bg-amber-400" aria-hidden="true" />
                 Identified Skill Gaps to Address
               </h3>
               {data.missing_skills.length > 0 ? (

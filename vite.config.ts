@@ -14,6 +14,7 @@ export default defineConfig(() => ({
     },
   },
   build: {
+    assetsInlineLimit: (filePath) => (filePath.endsWith(".woff2") ? false : undefined),
     rollupOptions: {
       output: {
         manualChunks(id) {
@@ -61,16 +62,51 @@ export default defineConfig(() => ({
             src: "android-chrome-192x192.png",
             sizes: "192x192",
             type: "image/png",
+            purpose: "any",
           },
           {
             src: "android-chrome-512x512.png",
             sizes: "512x512",
             type: "image/png",
+            purpose: "any maskable",
+          },
+          {
+            src: "favicon.svg",
+            sizes: "any",
+            type: "image/svg+xml",
+            purpose: "any",
           },
         ],
       },
       workbox: {
-        globPatterns: ["**/*.{js,mjs,css,html,ico,png,svg,webmanifest}"],
+        globPatterns: ["**/*.{js,mjs,css,html,ico,png,svg,webmanifest,woff2}"],
+        globIgnores: [
+          "**/placeholder.svg",
+          "**/site.webmanifest",
+          "**/assets/pdf-*.js",
+          "**/assets/pdf.worker*.mjs",
+          "**/assets/mammoth.browser.min-*.js",
+          "**/assets/jetbrains-mono-{cyrillic,greek,vietnamese}*.woff2",
+          "**/assets/space-grotesk-vietnamese*.woff2",
+        ],
+        runtimeCaching: [
+          {
+            urlPattern: ({ url, sameOrigin }) =>
+              sameOrigin &&
+              /\/assets\/(pdf-|pdf\.worker|mammoth\.browser\.min-|.*\.woff2$)/.test(url.pathname),
+            handler: "CacheFirst",
+            options: {
+              cacheName: "lazy-assets-cache",
+              expiration: {
+                maxEntries: 24,
+                maxAgeSeconds: 30 * 24 * 60 * 60,
+              },
+              cacheableResponse: {
+                statuses: [200],
+              },
+            },
+          },
+        ],
       },
     }),
   ],
